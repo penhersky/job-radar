@@ -9,3 +9,10 @@ export {
   type HttpResponse,
 } from "./http/client";
 export { Semaphore, KeyedLimiter } from "./http/limiter";
+export { silentLogger, type Adapter, type FetchContext, type Logger } from "./types";
+export { htmlToText, decodeEntities } from "./text";
+export { getAdapter, listAdapterTypes, runAdapter, defaultRegistry, type AdapterRegistry } from "./registry";
+export { detectFromUrl, detectFromHtml, detectSource, careerLinks, siteOf, type Detection, type DetectResult, type DetectDeps } from "./detect";
+export { AshbyConfig } from "./ats/ashby";
+export { LeverConfig } from "./ats/lever";
+export { GreenhouseConfig } from "./ats/greenhouse";

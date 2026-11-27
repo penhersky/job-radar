@@ -23,6 +23,7 @@ Rules:
 - Parse responses with zod. Unknown extra fields are fine (`.passthrough()` or don't declare them).
 - Convert HTML descriptions to plain text (cheerio `.text()`, collapse whitespace) and truncate to 8,000 characters.
 - Each adapter has a fixture test: raw JSON → `RawJob[]` snapshot.
+- Record fixtures with `pnpm --filter @job-radar/adapters fixture <adapter> <slug> [eu]`. It calls the live endpoint once and keeps the first 15 jobs unchanged (`FIXTURE_KEEP` to change), so fixtures stay small but real. Recorded 2026-11-27: ashby `elevenlabs`, `supabase`; lever `palantir`, `spotify`; greenhouse `gitlab`, `vercel`.
 
 ## Detection (`packages/adapters/src/detect.ts`)
 Deterministic and run before any AI. The input is the source URL. The output is `{ adapter, config } | null` plus a short explanation.
@@ -65,18 +66,20 @@ Status: **OK** = well-known public endpoint. **VERIFY** = confirm against live d
 
 ### ashby (OK)
 - `GET https://api.ashbyhq.com/posting-api/job-board/{board}?includeCompensation=true`
-- Response: `{ jobs: [...] }`. Expected per-job fields include `id`, `title`, `location`, `secondaryLocations`, `department`, `team`, `isRemote`, `workplaceType`, `employmentType`, `publishedAt`, `jobUrl`, `applyUrl`, `descriptionPlain`, `isListed`, `compensation`. Confirm with the fixture.
-- Skip jobs with `isListed === false`. Location = `location` plus secondary locations joined with `; `. Salary = the compensation summary string if present.
+- Response (confirmed): `{ apiVersion, jobs: [...] }`. Per job: `id`, `title`, `location`, `secondaryLocations[{location, address}]`, `department`, `team`, `isRemote` (may be null), `workplaceType` (`Remote` | `Hybrid` | `OnSite` | null), `employmentType` (`FullTime`, `PartTime`, …), `publishedAt`, `jobUrl`, `applyUrl`, `descriptionHtml`, `descriptionPlain`, `isListed`, `compensation{compensationTierSummary, scrapeableCompensationSalarySummary, …}`.
+- Skip jobs with `isListed === false`. Location = `location` plus secondary locations joined with `; `. Salary = `compensationTierSummary`, else `scrapeableCompensationSalarySummary`. Employment type `FullTime` → `Full-time` etc.
 - Seen in the sheet: Stello, Wynd Labs, Creem, ElevenLabs, Duna, Supabase, Anima, Enode, gamechanger, DuckDuckGo.
 
 ### lever (OK)
 - `GET https://api.lever.co/v0/postings/{site}?mode=json` (EU: `https://api.eu.lever.co/v0/postings/{site}?mode=json`)
-- Response: an array. Fields: `id`, `text` (title), `hostedUrl`, `categories.{location, team, commitment, allLocations}`, `workplaceType`, `createdAt` (epoch ms), `descriptionPlain`, `salaryRange`.
-- Paging: `skip` and `limit` exist. Use `limit=500` and page while a full page comes back.
+- Response (confirmed): an array. Fields: `id`, `text` (title), `hostedUrl`, `applyUrl`, `categories.{location, team, commitment, allLocations[]}`, `workplaceType` (`remote` | `hybrid` | `onsite` | `unspecified`), `country`, `createdAt` (epoch ms), `descriptionPlain` (intro only), `lists[{text, content(html)}]`, `additionalPlain`, optional `salaryRange{min, max, currency, interval}`.
+- Description = `descriptionPlain` + each list (`text` + content as text) + `additionalPlain`. Location = `allLocations` joined with `; `, else `categories.location`. Salary like `USD 75,645–94,556 per year`.
+- Paging: `skip` and `limit` exist. Use `limit=500` and page while a full page comes back. The EU host `api.eu.lever.co` resolves (confirmed).
 
 ### greenhouse (OK)
-- `GET https://boards-api.greenhouse.io/v1/boards/{token}/jobs?content=true` (EU region: VERIFY the host)
-- Response: `{ jobs: [{ id, title, absolute_url, location: { name }, updated_at, content, departments[], offices[] }] }`
+- `GET https://boards-api.greenhouse.io/v1/boards/{token}/jobs?content=true`
+- EU region (checked 2026-11-27): `boards-api.eu.greenhouse.io` does not resolve; EU boards live on `job-boards.eu.greenhouse.io`. The adapter calls the global API for both regions and keeps `region` only to rebuild board URLs. If a real EU board fails, revisit.
+- Response (confirmed): `{ jobs: [{ id (number), title, absolute_url, location: { name }, updated_at, first_published, content, departments[], offices[], company_name, metadata[], … }], meta: { total } }`
 - `content` is **HTML-entity-escaped HTML**: decode the entities first, then strip tags.
 - `posted_at`: there is no reliable created date; use `first_published` if present, otherwise leave it empty (don't use `updated_at`).
 
