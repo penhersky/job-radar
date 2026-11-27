@@ -1,0 +1,24 @@
+{
+  "name": "@job-radar/adapters",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./browser": "./src/browser/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@job-radar/config": "workspace:*",
+    "@job-radar/core": "workspace:*",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@job-radar/eslint-config": "workspace:*",
+    "@job-radar/tsconfig": "workspace:*"
+  }
+}

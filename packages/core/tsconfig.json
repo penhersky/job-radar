@@ -1,0 +1,6 @@
+{
+  "extends": "@job-radar/tsconfig/browser-safe.json",
+  // Node types only so *.test.ts can read fixtures; ESLint forbids node:* / process in src.
+  "compilerOptions": { "types": ["node"] },
+  "include": ["src"]
+}

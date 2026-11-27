@@ -1,0 +1,26 @@
+{
+  "name": "@job-radar/worker",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "cli": "tsx src/cli.ts",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@job-radar/adapters": "workspace:*",
+    "@job-radar/ai": "workspace:*",
+    "@job-radar/config": "workspace:*",
+    "@job-radar/core": "workspace:*",
+    "@job-radar/db": "workspace:*",
+    "@job-radar/notify": "workspace:*",
+    "commander": "^15.1.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@job-radar/eslint-config": "workspace:*",
+    "@job-radar/tsconfig": "workspace:*"
+  }
+}
