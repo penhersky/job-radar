@@ -1,6 +1,6 @@
-import { inArray, sql } from "drizzle-orm";
-import type { NormalizedJob, StoredJobLite } from "@job-radar/core";
-import { jobs } from "../schema/index";
+import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
+import type { AppliedJobRef, DigestCandidate, NormalizedJob, StoredJobLite } from "@job-radar/core";
+import { companies, jobs } from "../schema/index";
 import type { DbOrTx } from "../types";
 import { chunk, valuesTable } from "./values";
 
@@ -112,5 +112,48 @@ export async function markJobsMissing(
               from ${v} where ${jobs.key} = v.key`
         : sql`update ${jobs} set missed_runs = v.missed, updated_at = ${ts(now)} from ${v} where ${jobs.key} = v.key`,
     );
+  }
+}
+
+/** Open jobs not marked applied yet (input to applied matching). */
+export async function listUnappliedOpenJobs(db: DbOrTx): Promise<AppliedJobRef[]> {
+  return db
+    .select({ id: jobs.id, url: jobs.url, companyName: jobs.companyName, title: jobs.title })
+    .from(jobs)
+    .where(and(eq(jobs.state, "open"), eq(jobs.applied, false)));
+}
+
+/**
+ * Digest candidates (docs/pipeline.md step 11): open, not notified, not applied, untriaged.
+ * The score threshold is applied by core `buildDigest` (lower-scored jobs are counted, then marked notified).
+ */
+export async function listDigestCandidates(db: DbOrTx): Promise<DigestCandidate[]> {
+  return db
+    .select({
+      id: jobs.id,
+      companyName: jobs.companyName,
+      companyId: jobs.companyId,
+      interest: companies.interest,
+      size: companies.size,
+      title: jobs.title,
+      url: jobs.url,
+      location: jobs.location,
+      filter: jobs.filter,
+      score: jobs.score,
+      firstSeenAt: jobs.firstSeenAt,
+    })
+    .from(jobs)
+    .leftJoin(companies, eq(jobs.companyId, companies.id))
+    .where(and(eq(jobs.state, "open"), isNull(jobs.notifiedAt), eq(jobs.applied, false), eq(jobs.triage, "new")))
+    .orderBy(asc(jobs.firstSeenAt), asc(jobs.id));
+}
+
+/** After a digest message was delivered. Only sets jobs that weren't notified yet. */
+export async function markJobsNotified(db: DbOrTx, ids: readonly string[], now: Date): Promise<void> {
+  for (const part of chunk(ids)) {
+    await db
+      .update(jobs)
+      .set({ notifiedAt: now, updatedAt: now })
+      .where(and(inArray(jobs.id, [...part]), isNull(jobs.notifiedAt)));
   }
 }

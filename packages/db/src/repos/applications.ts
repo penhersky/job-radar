@@ -1,7 +1,9 @@
-import { and, eq, sql } from "drizzle-orm";
-import { applications, type AppStatus } from "../schema/index";
+import { and, eq, isNull, sql } from "drizzle-orm";
+import type { AppliedApplicationRef, AppliedMatch } from "@job-radar/core";
+import { applications, jobs, type AppStatus } from "../schema/index";
 import type { DbOrTx } from "../types";
 import type { UpsertOutcome } from "./companies";
+import { chunk, valuesTable } from "./values";
 
 export interface ApplicationInput {
   appliedOn: string;
@@ -52,4 +54,41 @@ export async function upsertApplication(db: DbOrTx, input: ApplicationInput): Pr
   if (Object.keys(changes).length === 0) return { id: existing.id, outcome: "unchanged" };
   await db.update(applications).set(changes).where(eq(applications.id, existing.id));
   return { id: existing.id, outcome: "updated" };
+}
+
+/** What applied matching (core `matchApplied`) needs from every application. */
+export async function listApplicationsForMatching(db: DbOrTx): Promise<AppliedApplicationRef[]> {
+  return db
+    .select({
+      id: applications.id,
+      jobLink: applications.jobLink,
+      companyName: applications.companyName,
+      position: applications.position,
+      jobId: applications.jobId,
+    })
+    .from(applications);
+}
+
+/**
+ * Apply matches: `jobs.applied = true`, and link `applications.job_id` where it's still empty
+ * and no other application holds that job (the column is unique).
+ */
+export async function markJobsApplied(db: DbOrTx, matches: readonly AppliedMatch[], now: Date): Promise<void> {
+  for (const part of chunk(matches)) {
+    const v = valuesTable("v", { id: "uuid" }, part, (m) => [m.jobId]);
+    await db.execute(sql`update ${jobs} set applied = true, updated_at = ${now.toISOString()}::timestamptz from ${v} where ${jobs.id} = v.id`);
+  }
+  for (const m of matches) {
+    if (!m.applicationId) continue;
+    await db
+      .update(applications)
+      .set({ jobId: m.jobId })
+      .where(
+        and(
+          eq(applications.id, m.applicationId),
+          isNull(applications.jobId),
+          sql`not exists (select 1 from ${applications} a2 where a2.job_id = ${m.jobId})`,
+        ),
+      );
+  }
 }

@@ -6,3 +6,5 @@ export * from "./health";
 export * from "./diff";
 export * from "./validateExtraction";
 export * from "./slug";
+export * from "./applied";
+export * from "./digest";

@@ -1,12 +1,21 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { eq } from "drizzle-orm";
-import type { NormalizedJob } from "@job-radar/core";
-import { companies, jobs, sources } from "../schema/index";
+import { matchApplied, type NormalizedJob } from "@job-radar/core";
+import { applications, companies, jobs, sources } from "../schema/index";
 import { seedSettings } from "../seedSettings";
 import { createTestDb, testDatabaseUrl, type TestDb } from "../testing";
 import { upsertCompanyByName, upsertResourceByName } from "./companies";
-import { upsertApplication } from "./applications";
-import { insertNewJobs, listStoredJobsLite, markJobsMissing, markJobsSeen, reopenJobs } from "./jobs";
+import { listApplicationsForMatching, markJobsApplied, upsertApplication } from "./applications";
+import {
+  insertNewJobs,
+  listDigestCandidates,
+  listStoredJobsLite,
+  listUnappliedOpenJobs,
+  markJobsMissing,
+  markJobsNotified,
+  markJobsSeen,
+  reopenJobs,
+} from "./jobs";
 import { withScanLock } from "./locks";
 import { deleteRunSourceResultsBefore, finishRun, insertRunSourceResults, startRun } from "./runs";
 import { getProfile, upsertSetting } from "./settings";
@@ -153,6 +162,31 @@ describe.skipIf(!testDatabaseUrl())("repositories (TEST_DATABASE_URL)", () => {
     expect((await upsertApplication(t.db, { ...base, companyName: "Beta", extra: { Interview: "x" } })).outcome).toBe("unchanged");
     // Matching is case-insensitive; a re-import with different casing updates the stored text.
     expect((await upsertApplication(t.db, { ...base, companyName: "beta", position: "backend engineer", extra: { Interview: "x" } })).outcome).toBe("updated");
+  });
+
+  it("marks applied jobs, links applications once, and tracks digest candidates", async () => {
+    const rows = ["d1", "d2", "d3"].map((k) => ({ job: job(k, "live-co"), companyId: null, filter: "pass" as const, filterReason: "remote" }));
+    await insertNewJobs(t.db, rows, NOW);
+    const ids = Object.fromEntries((await t.db.select({ key: jobs.key, id: jobs.id }).from(jobs)).map((r) => [r.key, r.id]));
+    const { id: appId } = await upsertApplication(t.db, { appliedOn: "2026-11-01", companyName: "Acme", position: "x", status: "applied", jobLink: rows[0]!.job.url });
+
+    const unapplied = await listUnappliedOpenJobs(t.db);
+    const matches = matchApplied(unapplied, await listApplicationsForMatching(t.db));
+    expect(matches).toEqual([{ jobId: ids.d1, applicationId: appId }]);
+    await markJobsApplied(t.db, matches, NOW);
+    // A second link attempt for the same job by another application is ignored (unique job_id).
+    await markJobsApplied(t.db, [{ jobId: ids.d1!, applicationId: appId }], NOW);
+    const [app] = await t.db.select().from(applications).where(eq(applications.id, appId));
+    expect(app?.jobId).toBe(ids.d1);
+
+    let candidates = (await listDigestCandidates(t.db)).map((c) => c.id);
+    expect(candidates).not.toContain(ids.d1);
+    expect(candidates).toEqual(expect.arrayContaining([ids.d2, ids.d3]));
+
+    await markJobsNotified(t.db, [ids.d2!], NOW);
+    candidates = (await listDigestCandidates(t.db)).map((c) => c.id);
+    expect(candidates).not.toContain(ids.d2);
+    expect(candidates).toContain(ids.d3);
   });
 
   it("allows only one scan lock holder at a time", async () => {
