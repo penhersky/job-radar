@@ -1,0 +1,59 @@
+# Seed for settings.profile (pnpm db:seed). After seeding, edit it in the web UI → Settings.
+# Validated by ProfileSchema in packages/config.
+
+# Companies whose "Interest Level" is in this list are not scanned.
+# e.g. ["Need replase"] — leave empty to scan everything.
+skipInterestLevels: []
+
+# Digest ordering, highest first. Values not listed come last.
+interestOrder: ["Interst", "Can be"]
+
+fetch:
+  concurrency: 4
+  timeoutMs: 20000
+  maxJobsPerSource: 2000
+
+filters:
+  titles:
+    include:
+      - "full[- ]?stack"
+      - "front[- ]?end"
+      - "back[- ]?end"
+      - "software (engineer|developer)"
+      - "product engineer"
+      - "founding engineer"
+      - "platform engineer"
+      - "ai engineer"
+      - "\\b(typescript|node(\\.?js)?|react|next\\.?js)\\b"
+    exclude:
+      - "\\bintern(ship)?\\b"
+      - "\\bjunior\\b|\\bjr\\.?\\b"
+      - "\\b(android|ios|embedded|firmware|mainframe)\\b"
+      - "\\b(sales|account executive|recruiter|designer|marketing)\\b"
+      - "\\b(director|vp|head of)\\b"
+      - "\\bengineering manager\\b"
+      - "\\b(qa|test) (engineer|automation)\\b"
+    # Short terms used only for server-side search on huge boards (Workday)
+    searchTerms: ["full stack", "software engineer", "frontend", "backend", "typescript", "node"]
+
+  location:
+    accept:
+      - "\\b(remote|anywhere|worldwide|global)\\b"
+      - "\\b(europe|emea|eu|eea|cet|cest|gmt|utc[+-]?[0-3])\\b"
+      - "\\b(ukraine|poland|lviv|kyiv)\\b"
+    reject:
+      - "\\b(us|usa|u\\.s\\.|united states|canada) only\\b"
+      - "must (be|reside) (based|located)? ?in the (us|united states)"
+      - "\\b(on-?site|in-?office) only\\b"
+    # Remote but only these regions mentioned → "review" (LLM checks the description)
+    restrictedRegions: ["\\b(us|usa|united states|canada|north america|latam|apac|india|uk only)\\b"]
+    allowCities: ["Lviv", "Kyiv", "Warsaw", "Kraków", "Krakow"]
+
+scoring:
+  enabled: false              # turn on in M5
+  minScoreToNotify: 60
+  maxCallsPerRun: 40
+
+notify:
+  notifyWhenEmpty: false
+  timezone: Europe/Kyiv

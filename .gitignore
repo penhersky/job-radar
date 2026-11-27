@@ -1,0 +1,30 @@
+# deps
+node_modules/
+.pnpm-store/
+
+# builds / caches
+.next/
+out/
+dist/
+.turbo/
+coverage/
+*.tsbuildinfo
+next-env.d.ts
+
+# env & secrets
+.env
+.env.*
+!.env.example
+*-key.json
+service-account*.json
+
+# playwright
+test-results/
+playwright-report/
+
+# misc
+.DS_Store
+Thumbs.db
+*.log
+.vercel/
+.claude/settings.local.json
