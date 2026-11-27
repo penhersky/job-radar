@@ -1,4 +1,6 @@
 import { Command, Option } from "commander";
+import { scanCommand, type ScanCliOptions } from "./commands/scan";
+import { sourcesDetectCommand, sourcesTestCommand } from "./commands/sources";
 import { dbEnv } from "./env";
 
 /** Exit code for commands that exist but aren't built yet. */
@@ -37,9 +39,8 @@ export function buildProgram(): Command {
         .choices(["cron", "ui", "manual_gh", "local"])
         .default("local"),
     )
-    .action(() => {
-      dbEnv(); // fail fast with a readable error naming missing variables
-      notImplemented("M1")();
+    .action(async (opts: ScanCliOptions) => {
+      process.exitCode = await scanCommand(opts);
     });
 
   program
@@ -72,13 +73,17 @@ export function buildProgram(): Command {
     .description("Detect ATS adapters for unconfigured sources")
     .option("--source <id>", "only this source")
     .option("--write", "save detected configs", false)
-    .action(notImplemented("M1"));
+    .action(async (opts: { source?: string; write: boolean }) => {
+      process.exitCode = await sourcesDetectCommand(opts);
+    });
 
   program
     .command("sources:test")
-    .description("Run a source's current config and print the jobs (no writes)")
+    .description("Run a source's current config and print the jobs with filter results (no writes)")
     .argument("<id>", "source id")
-    .action(notImplemented("M1"));
+    .action(async (id: string) => {
+      process.exitCode = await sourcesTestCommand(id);
+    });
 
   program
     .command("sources:set-config")

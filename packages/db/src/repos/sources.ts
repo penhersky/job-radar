@@ -8,6 +8,7 @@ const ownerName = sql<string>`coalesce(${companies.name}, ${resources.name})`.as
 
 const refColumns = {
   id: sources.id,
+  companyId: sources.companyId,
   ownerType: sources.ownerType,
   ownerName,
   url: sources.url,
@@ -22,6 +23,7 @@ const refColumns = {
 
 type RefRow = {
   id: string;
+  companyId: string | null;
   ownerType: "company" | "resource";
   ownerName: string;
   url: string | null;
@@ -34,7 +36,10 @@ type RefRow = {
   interest: string | null;
 };
 
-const toRef = (r: RefRow): SourceRef => ({ ...r, lastJobCount: r.lastJobCount ?? undefined });
+/** SourceRef (core) plus the owning company, for jobs.company_id. */
+export type SourceRow = SourceRef & { companyId: string | null };
+
+const toRef = (r: RefRow): SourceRow => ({ ...r, lastJobCount: r.lastJobCount ?? undefined });
 
 function selectRefs(db: DbOrTx, where: SQL | undefined) {
   return db
@@ -56,7 +61,7 @@ export interface RunnableFilter {
 }
 
 /** docs/pipeline.md step 2. */
-export async function listRunnableSources(db: DbOrTx, f: RunnableFilter = {}): Promise<SourceRef[]> {
+export async function listRunnableSources(db: DbOrTx, f: RunnableFilter = {}): Promise<SourceRow[]> {
   const statuses: SourceStatus[] = f.includeBroken ? ["ok", "suspect", "broken"] : ["ok", "suspect"];
   const skip = f.skipInterestLevels ?? [];
   const rows = await selectRefs(
@@ -74,7 +79,7 @@ export async function listRunnableSources(db: DbOrTx, f: RunnableFilter = {}): P
 }
 
 /** Enabled, unconfigured sources with a URL (detection candidates). */
-export async function listUnconfiguredSources(db: DbOrTx, sourceIds?: readonly string[]): Promise<SourceRef[]> {
+export async function listUnconfiguredSources(db: DbOrTx, sourceIds?: readonly string[]): Promise<SourceRow[]> {
   const rows = await selectRefs(
     db,
     and(
@@ -88,12 +93,12 @@ export async function listUnconfiguredSources(db: DbOrTx, sourceIds?: readonly s
   return rows.map(toRef);
 }
 
-export async function getSourceRef(db: DbOrTx, id: string): Promise<SourceRef | null> {
+export async function getSourceRef(db: DbOrTx, id: string): Promise<SourceRow | null> {
   const [row] = await selectRefs(db, eq(sources.id, id));
   return row ? toRef(row) : null;
 }
 
-export async function listAllSourceRefs(db: DbOrTx): Promise<SourceRef[]> {
+export async function listAllSourceRefs(db: DbOrTx): Promise<SourceRow[]> {
   return (await selectRefs(db, undefined)).map(toRef);
 }
 
