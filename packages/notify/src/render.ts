@@ -131,9 +131,15 @@ export function renderDigest(m: DigestModel, opts: { appUrl: string; max?: numbe
   return messages;
 }
 
-/** Short alert for a failed run. */
+/** Drop credentials from URLs (`postgres://user:pass@host`) and Telegram bot tokens. */
+export function redactSecrets(text: string): string {
+  return text.replace(/([a-z][a-z0-9+.-]*:\/\/)[^\s/@]+@/gi, "$1***@").replace(/\bbot\d+:[\w-]+/g, "bot<token>");
+}
+
+/** Short alert for a failed run. Secrets are redacted; the error is cut to 300 chars. */
 export function renderFailure(input: { error: string; runUrl?: string; appUrl?: string }): string {
-  const lines = ["<b>Job Radar · scan failed</b>", escapeHtml(input.error.replace(/\s+/g, " ").trim().slice(0, 300))];
+  const error = redactSecrets(input.error).replace(/\s+/g, " ").trim().slice(0, 300);
+  const lines = ["<b>Job Radar · scan failed</b>", escapeHtml(error)];
   const links: string[] = [];
   if (input.runUrl) links.push(link(input.runUrl, "GitHub run"));
   if (input.appUrl) links.push(link(`${input.appUrl.replace(/\/+$/, "")}/runs`, "Runs"));

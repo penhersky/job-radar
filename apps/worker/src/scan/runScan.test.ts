@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { eq } from "drizzle-orm";
 import type { RawJob } from "@job-radar/core";
 import { createHttpClient, silentLogger, SourceError, type AdapterRegistry } from "@job-radar/adapters";
-import { ensureOwnerSource, getSourceRef, schema, upsertCompanyByName, withScanLock } from "@job-radar/db";
+import { ensureOwnerSource, getSourceRef, schema, upsertApplication, upsertCompanyByName, withScanLock } from "@job-radar/db";
 import { seedSettings } from "@job-radar/db/seed-settings";
 import { createTestDb, testDatabaseUrl, type TestDb } from "@job-radar/db/testing";
 import { runScan, type ScanOptions } from "./runScan";
@@ -164,5 +164,135 @@ describe.skipIf(!testDatabaseUrl())("runScan (TEST_DATABASE_URL)", () => {
   it("returns locked while another scan holds the lock", async () => {
     const outer = await withScanLock(t.db, () => scan());
     expect(outer).toEqual({ acquired: true, value: expect.objectContaining({ status: "locked" }) });
+  });
+});
+
+describe.skipIf(!testDatabaseUrl())("runScan digest + applied matching (TEST_DATABASE_URL)", () => {
+  let t: TestDb;
+  let day = 0;
+  let jobs: RawJob[] = [];
+  let failures = 0;
+  const sent: string[] = [];
+  let telegramDown = false;
+
+  const reg: AdapterRegistry = {
+    lever: {
+      type: "lever",
+      configSchema: { safeParse: (c: unknown) => ({ success: true, data: c }) } as never,
+      async fetchJobs() {
+        if (failures > 0) {
+          failures--;
+          throw new SourceError("http", "HTTP 403 from lever", { status: 403 });
+        }
+        return jobs;
+      },
+    },
+  };
+  const notifier = {
+    async send(text: string) {
+      if (telegramDown) throw new Error("telegram 401: Unauthorized");
+      sent.push(text);
+    },
+  };
+  const scan = (over: Partial<ScanOptions> = {}) =>
+    runScan(
+      { trigger: "local", dryRun: false, notify: true, includeBroken: false, ...over },
+      { db: t.db, log: silentLogger, http: createHttpClient(), registry: reg, notifier, appUrl: "https://app.example.com", sleep: async () => {}, now: () => new Date(T0 + day * DAY) },
+    );
+  const jobRow = async (key: string) => (await t.db.select().from(schema.jobs).where(eq(schema.jobs.key, key)))[0];
+
+  beforeAll(async () => {
+    t = await createTestDb();
+    await seedSettings(t.db);
+    const co = await upsertCompanyByName(t.db, { name: "Globex", careerUrl: "https://jobs.lever.co/globex", interest: "Interst" });
+    await ensureOwnerSource(t.db, { ownerType: "company", ownerId: co.id, ownerName: "Globex", url: "https://jobs.lever.co/globex", status: "unconfigured" });
+    await upsertApplication(t.db, { appliedOn: "2026-11-01", companyName: "Globex", position: "Senior Backend Engineer", status: "applied", jobLink: "https://jobs.lever.co/globex/1/apply" });
+    jobs = [
+      { externalId: "1", title: "Senior Backend Engineer", url: "https://jobs.lever.co/globex/1", location: "Remote" },
+      { externalId: "2", title: "Software Engineer", url: "https://jobs.lever.co/globex/2", location: "Remote (US)" },
+      { externalId: "4", title: "Frontend Engineer <React>", url: "https://jobs.lever.co/globex/4", location: "Remote, Europe" },
+    ];
+  }, 60_000);
+  afterAll(async () => {
+    await t?.cleanup();
+  });
+
+  it("marks applied jobs and sends the rest, grouped by company", async () => {
+    const s = await scan();
+    expect(s.status).toBe("ok");
+    expect(s.jobsApplied).toBe(1);
+    expect(await jobRow("lever:globex:1")).toMatchObject({ applied: true });
+    const [app] = await t.db.select().from(schema.applications);
+    expect(app?.jobId).toBe((await jobRow("lever:globex:1"))?.id);
+
+    expect(sent).toHaveLength(1);
+    expect(sent[0]).toContain("<b>Globex</b> · Interst");
+    expect(sent[0]).toContain(`<a href="https://jobs.lever.co/globex/4">Frontend Engineer &lt;React&gt;</a> — Remote, Europe`);
+    expect(sent[0]).toContain("<b>Check location</b>");
+    expect(sent[0]).not.toContain("Senior Backend Engineer");
+    expect(s.digest).toEqual({ sent: true, messages: 1, jobs: 2 });
+    expect((await jobRow("lever:globex:4"))?.notifiedAt).not.toBeNull();
+    expect((await jobRow("lever:globex:1"))?.notifiedAt).toBeNull();
+  });
+
+  it("a second scan sends nothing (notifyWhenEmpty: false)", async () => {
+    day = 1;
+    const s = await scan();
+    expect(sent).toHaveLength(1);
+    expect(s.digest).toEqual({ sent: false, messages: 0, jobs: 0 });
+  });
+
+  it("dry run previews the digest (new jobs included, applied ones not) without sending or writing", async () => {
+    const before = [...jobs];
+    jobs = [
+      ...jobs,
+      { externalId: "6", title: "Platform Engineer", url: "https://jobs.lever.co/globex/6", location: "Remote" },
+      { externalId: "7", title: "AI Engineer", url: "https://jobs.lever.co/globex/7", location: "Remote" },
+    ];
+    await upsertApplication(t.db, { appliedOn: "2026-11-02", companyName: "globex", position: "AI Engineer", status: "applied" });
+    const s = await scan({ dryRun: true });
+    expect(sent).toHaveLength(1);
+    expect(s.digest).toBeNull();
+    expect(s.jobsApplied).toBe(1);
+    expect(s.digestPreview).toHaveLength(1);
+    expect(s.digestPreview![0]).toContain("Platform Engineer");
+    expect(s.digestPreview![0]).not.toContain("AI Engineer");
+    expect(await jobRow("lever:globex:6")).toBeUndefined();
+    jobs = before;
+  });
+
+  it("a failed send makes the run partial; the next run delivers the missed jobs", async () => {
+    jobs = [...jobs, { externalId: "5", title: "Product Engineer", url: "https://jobs.lever.co/globex/5", location: "Remote" }];
+    telegramDown = true;
+    day = 2;
+    const s = await scan();
+    expect(s.status).toBe("partial");
+    expect(s.digest?.error).toContain("401");
+    const run = (await t.db.select().from(schema.runs)).find((r) => r.id === s.runId);
+    expect(run).toMatchObject({ status: "partial", error: "notify: telegram 401: Unauthorized" });
+    expect((await jobRow("lever:globex:5"))?.notifiedAt).toBeNull();
+
+    telegramDown = false;
+    day = 3;
+    const again = await scan();
+    expect(again.status).toBe("ok");
+    expect(sent.at(-1)).toContain("Product Engineer");
+    expect((await jobRow("lever:globex:5"))?.notifiedAt).not.toBeNull();
+  });
+
+  it("reports a source that turned broken under Needs attention, once", async () => {
+    failures = 2;
+    day = 4;
+    await scan(); // suspect: nothing new, nothing broken → no message
+    const before = sent.length;
+    day = 5;
+    await scan({ includeBroken: true }); // → broken
+    expect(sent).toHaveLength(before + 1);
+    expect(sent.at(-1)).toContain("<b>Needs attention</b>\n• Globex — broken (http: HTTP 403 from lever)");
+    expect(sent.at(-1)).toContain("/sources?status=broken");
+    day = 6;
+    failures = 1;
+    await scan({ includeBroken: true }); // still broken: not news
+    expect(sent).toHaveLength(before + 1);
   });
 });

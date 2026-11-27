@@ -3,8 +3,11 @@ import {
   diffJobs,
   evaluateHealth,
   filterJob,
+  matchApplied,
   normalizeJobs,
   validateExtraction,
+  type DigestBrokenSource,
+  type DigestCandidate,
   type NormalizedJob,
   type RawJob,
 } from "@job-radar/core";
@@ -25,9 +28,12 @@ import {
   getProfile,
   insertNewJobs,
   insertRunSourceResults,
+  listApplicationsForMatching,
   listRunnableSources,
   listStoredJobsLite,
+  listUnappliedOpenJobs,
   listUnconfiguredSources,
+  markJobsApplied,
   markJobsMissing,
   markJobsSeen,
   recordDetectionAttempt,
@@ -41,6 +47,8 @@ import {
   type RunCounters,
   type SourceRow,
 } from "@job-radar/db";
+import type { Notifier } from "@job-radar/notify";
+import { renderCurrentDigest, sendDigest, type DigestOutcome } from "./digest";
 
 export type ScanTrigger = "cron" | "ui" | "manual_gh" | "local";
 
@@ -63,6 +71,12 @@ export interface ScanDeps {
   registry?: AdapterRegistry;
   /** Per-source budget (docs/pipeline.md step 3). */
   sourceTimeoutMs?: number;
+  /** Telegram (or a fake). Without it, a real run skips the digest. */
+  notifier?: Notifier;
+  /** Base for the digest's links (APP_URL). */
+  appUrl?: string;
+  /** Pause between digest messages (tests pass a no-op). */
+  sleep?: (ms: number) => Promise<void>;
 }
 
 export interface SourceScanRow {
@@ -86,6 +100,12 @@ export interface ScanSummary {
   counters: RunCounters;
   detected: { source: string; note: string; saved: boolean }[];
   sources: SourceScanRow[];
+  /** Jobs newly marked applied (dry-run: new jobs that would be). */
+  jobsApplied: number;
+  /** Null when the digest was skipped (--no-notify, dry-run, no notifier). */
+  digest: DigestOutcome | null;
+  /** Dry-run with notify: the messages that would be sent. */
+  digestPreview?: string[];
   error?: string;
 }
 
@@ -105,14 +125,14 @@ const emptyCounters = (): RunCounters => ({
 });
 
 /**
- * One scan run (docs/pipeline.md steps 0–7, 10, 12; notify is M2).
+ * One scan run (docs/pipeline.md steps 0–7 and 9–12; scoring, step 8, is M6).
  * Real runs hold the advisory lock; a concurrent call returns `{ status: "locked" }`.
  */
 export async function runScan(opts: ScanOptions, deps: ScanDeps): Promise<ScanSummary> {
   if (opts.dryRun) return scanUnlocked(opts, deps);
   const locked = await withScanLock(deps.db, () => scanUnlocked(opts, deps));
   if (!locked.acquired) {
-    return { status: "locked", runId: null, dryRun: false, counters: emptyCounters(), detected: [], sources: [] };
+    return { status: "locked", runId: null, dryRun: false, counters: emptyCounters(), detected: [], sources: [], jobsApplied: 0, digest: null };
   }
   return locked.value;
 }
@@ -272,6 +292,21 @@ async function scanUnlocked(opts: ScanOptions, deps: ScanDeps): Promise<ScanSumm
         }
       });
     }
+    // 9. applied matching: every open, not-yet-applied job (new ones, and older ones matching
+    // applications added since). Dry-run: only the new jobs, in memory.
+    const apps = await listApplicationsForMatching(db);
+    let jobsApplied: number;
+    let appliedNewKeys = new Set<string>();
+    if (write) {
+      const matches = matchApplied(await listUnappliedOpenJobs(db), apps);
+      await markJobsApplied(db, matches, now);
+      jobsApplied = matches.length;
+    } else {
+      const matches = matchApplied(newRows.map((r) => ({ id: r.job.key, url: r.job.url, companyName: r.job.companyName, title: r.job.title })), apps);
+      appliedNewKeys = new Set(matches.map((m) => m.jobId));
+      jobsApplied = matches.length;
+    }
+
     const inserted = new Set(insertedKeys);
     for (const r of newRows) {
       if (!inserted.has(r.job.key)) continue;
@@ -306,6 +341,36 @@ async function scanUnlocked(opts: ScanOptions, deps: ScanDeps): Promise<ScanSumm
       );
     }
 
+    // 11. notify
+    const newlyBroken: DigestBrokenSource[] = fetched
+      .filter((f) => f.source.status !== "broken" && health.get(f.source.id)!.status === "broken")
+      .map((f) => ({ sourceId: f.source.id, ownerName: f.source.ownerName, error: health.get(f.source.id)!.lastError ?? null }));
+    const digestCtx = { profile, newlyBroken, now, appUrl: deps.appUrl ?? "http://localhost:3000" };
+    let digest: DigestOutcome | null = null;
+    let digestPreview: string[] | undefined;
+    if (opts.notify && write && deps.notifier) {
+      digest = await sendDigest(db, digestCtx, { notifier: deps.notifier, log, sleep: deps.sleep });
+    } else if (opts.notify && write) {
+      log.warn({}, "digest skipped: no notifier configured");
+    } else if (opts.notify && !write) {
+      const extra: DigestCandidate[] = newRows
+        .filter((r) => !appliedNewKeys.has(r.job.key))
+        .map((r) => ({
+          id: r.job.key,
+          companyName: r.job.companyName,
+          companyId: r.companyId,
+          interest: bySource.get(r.job.sourceId)?.interest ?? null,
+          size: null,
+          title: r.job.title,
+          url: r.job.url,
+          location: r.job.location ?? null,
+          filter: r.filter,
+          score: null,
+          firstSeenAt: now,
+        }));
+      digestPreview = (await renderCurrentDigest(db, digestCtx, extra)).messages.map((m) => m.text);
+    }
+
     // 12. finish
     counters.sourcesOk = rows.filter((r) => r.ok).length;
     counters.sourcesFailed = rows.length - counters.sourcesOk;
@@ -313,14 +378,15 @@ async function scanUnlocked(opts: ScanOptions, deps: ScanDeps): Promise<ScanSumm
     counters.jobsNew = rows.reduce((n, r) => n + r.new, 0);
     counters.jobsNewMatching = counters.jobsNew - rows.reduce((n, r) => n + r.review, 0);
     counters.jobsClosed = diff.closed.length;
-    const status = counters.sourcesFailed > 0 ? "partial" : "ok";
+    const status = counters.sourcesFailed > 0 || digest?.error ? "partial" : "ok";
     if (write) {
-      await finishRun(db, runId!, { status, counters, finishedAt: deps.now?.() ?? new Date() });
+      const error = digest?.error ? `notify: ${digest.error}` : null;
+      await finishRun(db, runId!, { status, counters, error, finishedAt: deps.now?.() ?? new Date() });
       const cutoff = new Date(now.getTime() - RETENTION_DAYS * 86_400_000);
       await deleteRunSourceResultsBefore(db, cutoff);
     }
-    log.info({ runId, status, ...counters, dryRun: opts.dryRun }, "scan finished");
-    return { status, runId, dryRun: opts.dryRun, counters, detected, sources: rows };
+    log.info({ runId, status, ...counters, jobsApplied, notified: digest?.jobs ?? 0, dryRun: opts.dryRun }, "scan finished");
+    return { status, runId, dryRun: opts.dryRun, counters, detected, sources: rows, jobsApplied, digest, digestPreview };
   } catch (e) {
     const error = (e as Error).message;
     log.warn({ runId, err: error }, "scan failed");

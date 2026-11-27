@@ -9,6 +9,8 @@ const COMMANDS = [
   "sources:detect",
   "sources:test",
   "sources:set-config",
+  "telegram:test",
+  "digest:preview",
   "sources:setup",
   "sources:repair",
   "eval:score",

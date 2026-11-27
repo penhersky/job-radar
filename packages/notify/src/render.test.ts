@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { buildDigest, type DigestCandidate, type DigestInput } from "@job-radar/core";
-import { renderDigest, renderFailure } from "./render";
+import { redactSecrets, renderDigest, renderFailure } from "./render";
 
 const APP = "https://jobradar.example.com/";
 let n = 0;
@@ -94,5 +94,14 @@ describe("renderDigest", () => {
 describe("renderFailure", () => {
   it("is short and escaped", () => {
     expect(renderFailure({ error: `connect <ECONNREFUSED> ${"x".repeat(400)}`, runUrl: "https://github.com/o/r/actions/runs/1", appUrl: APP })).toMatchSnapshot();
+  });
+});
+
+describe("redactSecrets", () => {
+  it("drops URL credentials and bot tokens", () => {
+    expect(redactSecrets("connect to postgresql://postgres.ref:p4ss@aws-0.pooler.supabase.com:5432/postgres failed")).toBe(
+      "connect to postgresql://***@aws-0.pooler.supabase.com:5432/postgres failed",
+    );
+    expect(redactSecrets("POST https://api.telegram.org/bot123:AA-bb_c/sendMessage")).toBe("POST https://api.telegram.org/bot<token>/sendMessage");
   });
 });

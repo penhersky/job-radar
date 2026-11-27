@@ -1,4 +1,5 @@
 import { Command, Option } from "commander";
+import { digestPreviewCommand, telegramTestCommand } from "./commands/notify";
 import { scanCommand, type ScanCliOptions } from "./commands/scan";
 import { seedCommand, sheetInspectCommand, type SheetTabOptions } from "./commands/sheet";
 import { sourcesDetectCommand, sourcesTestCommand } from "./commands/sources";
@@ -102,6 +103,20 @@ export function buildProgram(): Command {
     .requiredOption("--file <path>", "path to the config envelope JSON")
     .option("--yes", "save without asking if validation passes", false)
     .action(notImplemented("M3"));
+
+  program
+    .command("telegram:test")
+    .description("Send a test message (checks TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID)")
+    .action(async () => {
+      process.exitCode = await telegramTestCommand();
+    });
+
+  program
+    .command("digest:preview")
+    .description("Print the digest the next scan would send for the current candidates (read-only)")
+    .action(async () => {
+      process.exitCode = await digestPreviewCommand();
+    });
 
   program
     .command("sources:setup")
