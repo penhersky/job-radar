@@ -1,0 +1,67 @@
+name: scan
+
+# Daily scan + Telegram digest (docs/ops.md → scan.yml). Also runnable from Actions → scan → Run workflow,
+# or `gh workflow run scan.yml -f source=elevenlabs -f dry_run=true`.
+on:
+  schedule:
+    - cron: "23 5 * * *" # 07:23 Kyiv in winter, 08:23 in summer
+  workflow_dispatch:
+    inputs:
+      source:
+        description: "Only these source ids (space-separated; empty = all)"
+        required: false
+        default: ""
+      dry_run:
+        description: "Dry run (no DB writes, no Telegram; prints the digest preview)"
+        type: boolean
+        default: false
+      include_broken:
+        description: "Also run sources with status 'broken'"
+        type: boolean
+        default: false
+
+concurrency:
+  group: job-radar-scan
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      DATABASE_URL_SESSION: ${{ secrets.DATABASE_URL_SESSION }}
+      TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+      TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+      APP_URL: ${{ secrets.APP_URL }}
+      LOG_LEVEL: info
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4 # version comes from package.json "packageManager"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      # M4 (browser adapter): cache ~/.cache/ms-playwright, then
+      #   pnpm --filter @job-radar/worker exec playwright install --with-deps chromium
+      # Not needed until the worker depends on Playwright.
+
+      - name: Scan
+        env:
+          TRIGGER: ${{ github.event_name == 'schedule' && 'cron' || 'manual_gh' }}
+          SOURCE: ${{ inputs.source }}
+          DRY_RUN: ${{ inputs.dry_run }}
+          INCLUDE_BROKEN: ${{ inputs.include_broken }}
+        run: |
+          args=(--trigger "$TRIGGER")
+          if [ -n "$SOURCE" ]; then read -ra ids <<< "$SOURCE"; args+=(--source "${ids[@]}"); fi
+          if [ "$DRY_RUN" = "true" ]; then args+=(--dry-run); fi
+          if [ "$INCLUDE_BROKEN" = "true" ]; then args+=(--include-broken); fi
+          pnpm worker scan "${args[@]}"

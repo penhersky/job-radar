@@ -6,11 +6,12 @@ Needs: a Telegram bot token and chat id; GitHub repo secrets (`DATABASE_URL_SESS
 Read: `docs/pipeline.md` steps 9, 11 and 12, and `docs/ops.md` (Telegram, `scan.yml`).
 
 ## Steps
-- [ ] Applied matching against `applications` (normalized job link, plus the company and title fallback); link `applications.job_id`.
-- [ ] `core/digest.ts` (pure model) → `packages/notify` render (HTML escaping, chunking at company boundaries) + send (429 retry). Snapshot tests for the render. Until M6 there are no scores: list every candidate, ordered by interest then `first_seen_at`.
-- [ ] Set `notified_at` after a successful send. A failure → run `partial`, retried next run.
-- [ ] A short failure message to Telegram when the run fails.
-- [ ] `.github/workflows/scan.yml` as in `docs/ops.md`.
+- [x] Applied matching against `applications` (normalized job link, plus the company and title fallback); link `applications.job_id`. (`core/applied.ts`; runs over all open unapplied jobs after the inserts.)
+- [x] `core/digest.ts` (pure model) → `packages/notify` render (HTML escaping, chunking at company boundaries) + send (429 retry). Snapshot tests for the render. Until M6 there are no scores: list every candidate, ordered by interest then `first_seen_at`.
+- [x] Set `notified_at` after a successful send (per delivered message). A failure → run `partial`, retried next run.
+- [x] A short failure message to Telegram when the run fails (also when the DB is unreachable; credentials redacted).
+- [x] `.github/workflows/scan.yml` as in `docs/ops.md` (Playwright steps commented until M4). `ci.yml` `migrate` job enabled.
+- [x] Extras: `telegram:test`, `digest:preview`; dry-run prints the digest preview.
 
 ## Acceptance
 - [ ] A full scan over all configured sources finishes in < 5 minutes.

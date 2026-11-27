@@ -52,8 +52,8 @@ See `filtering-scoring.md`. `reject` → dropped; `pass`/`review` → continue.
 ### 8. Score (M6, deferred; skipped while `profile.scoring.enabled` is false; `packages/ai/scorer.ts`)
 Eligible: new jobs, plus open jobs with `score IS NULL` and `triage = 'new'` from earlier runs (left over when a cap was hit). Order by interest (`profile.interestOrder`) then recency. At most `scoring.maxCallsPerRun` calls, 2 at a time.
 
-### 9. Applied matching
-Normalized `applications.job_link` set, plus `lower(company_name)|lower(normalized title)`. A match sets `applied = true` and links `applications.job_id` if it's empty.
+### 9. Applied matching (`core/applied.ts`)
+Normalized `applications.job_link` set (a trailing `/apply` or `/application` is ignored), plus `lower(company_name)|lower(normalized title)`. A match sets `applied = true` and links `applications.job_id` if it's empty and no other application holds that job (`job_id` is unique). Runs after the inserts over **all** open jobs with `applied = false`, so older jobs that match applications added later are caught too. Dry-run matches only the new jobs, in memory.
 
 ### 10. Write (DB transaction per stage)
 1. Insert new jobs (`ON CONFLICT (key) DO NOTHING`, which guards against races).
@@ -63,13 +63,16 @@ Normalized `applications.job_link` set, plus `lower(company_name)|lower(normaliz
 In dry-run, print a summary table instead.
 
 ### 11. Notify
-Digest candidates: `state = open`, `notified_at IS NULL`, `applied = false`, `triage = 'new'`, and (`score ≥ minScoreToNotify` OR `score IS NULL` OR `filter = review`).
-- Send the Telegram digest (`packages/notify`); links point to the job URL, with an "Open inbox" link to `APP_URL/inbox`.
-- On success, set `notified_at = now` for the included jobs, plus the jobs counted under "+N lower-scored".
-- On failure, log it, set the run status to `partial`, and leave `notified_at` null so the next run retries.
+Digest candidates: `state = open`, `notified_at IS NULL`, `applied = false`, `triage = 'new'`, and (`score ≥ minScoreToNotify` OR `score IS NULL` OR `filter = review`). The model is `core/digest.ts` (`buildDigest`); `packages/notify` renders and sends it (`apps/worker/src/scan/digest.ts` glues them).
+- "Needs attention" lists sources that **turned** `broken` in this run (previous status ≠ `broken`), so a source that stays broken isn't reported every day.
+- Send the Telegram digest; links point to the job URL, with an "Open inbox" link to `APP_URL/inbox`. Messages go out in order, ~1 s apart.
+- After **each** delivered message, set `notified_at = now` for the jobs it lists (the last message also carries the jobs counted under "+N lower-scored"). A failure part-way therefore never re-sends delivered jobs.
+- On failure, log it, set the run status to `partial` with `runs.error = "notify: …"`, and leave the rest with `notified_at` null so the next run retries.
+- Nothing new and nothing broke → no message unless `profile.notify.notifyWhenEmpty`.
+- Dry-run (with notify on) prints the messages it would send, including the new jobs it found, instead of sending.
 
 ### 12. Finish
-Update the `runs` counters and status: `ok`, `partial` (some sources failed or notification failed) or `failed` (unhandled error; still try to finish the row and send a short Telegram error). If started from a task, set the task to `succeeded` or `failed` with `result = { runId }`. Delete `run_source_results` older than 90 days.
+Update the `runs` counters and status: `ok`, `partial` (some sources failed or notification failed) or `failed` (unhandled error; still try to finish the row). The `scan` command sends a short Telegram alert for any unhandled error, including a DB that can't be reached (e.g. a paused Supabase project), with the GitHub run link when there is one; credentials in the error text are redacted. If started from a task, set the task to `succeeded` or `failed` with `result = { runId }`. Delete `run_source_results` older than 90 days.
 
 ## Idempotency and concurrency
 - New-job inserts use `ON CONFLICT DO NOTHING`; notifications are tracked per job (`notified_at`). A crash at any point is safe to re-run.

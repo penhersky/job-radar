@@ -30,7 +30,9 @@ On push and PR: install → `turbo run typecheck lint test`. On push to main: al
 
 ### `scan.yml`: daily cron
 - `schedule: cron "23 5 * * *"` (07:23 Kyiv in winter, 08:23 in summer) and `workflow_dispatch` (inputs: `source`, `dry_run`, `include_broken`) for runs from GitHub itself.
-- Steps: checkout → pnpm setup → node 22 with cache → `pnpm install --frozen-lockfile` → cache `~/.cache/ms-playwright` → `pnpm --filter worker exec playwright install --with-deps chromium` → `pnpm worker scan --trigger cron`.
+- Steps: checkout → pnpm setup → node 22 with cache → `pnpm install --frozen-lockfile` → `pnpm worker scan --trigger cron` (`manual_gh` for a dispatch, plus `--source`, `--dry-run`, `--include-broken` from the inputs).
+- From M4 (browser adapter): cache `~/.cache/ms-playwright` and `pnpm --filter @job-radar/worker exec playwright install --with-deps chromium` before the scan. The step is a comment in `scan.yml` until the worker depends on Playwright.
+- A run with notify validates `TELEGRAM_*` and `APP_URL` before scanning; missing secrets fail the run immediately.
 - `concurrency: { group: job-radar-scan, cancel-in-progress: false }`, `timeout-minutes: 20`.
 
 ### `task.yml`: UI-triggered tasks
@@ -66,6 +68,9 @@ Sending: `POST https://api.telegram.org/bot<TOKEN>/sendMessage` with `{chat_id, 
 ```
 - Group by company, ordered by interest then best score. Escape all dynamic text. Chunk at ≤ 3,800 characters on company boundaries.
 - `notifyWhenEmpty: false` → no message when there's nothing new and nothing broke.
+- "Needs attention" = sources that turned `broken` in this run.
+- Check the secrets with `pnpm worker telegram:test`; see what the next digest would contain with `pnpm worker digest:preview` (read-only).
+- A failed scan sends a short alert (`<b>Job Radar · scan failed</b>`, the error with credentials redacted, the GitHub run link).
 
 ## Manual runs
 | Where | How |
@@ -73,7 +78,7 @@ Sending: `POST https://api.telegram.org/bot<TOKEN>/sendMessage` with `{chat_id, 
 | Web UI | Top bar **Run scan**; Sources → Test / Paste config (AI setup / Repair in M6) |
 | GitHub | Actions → scan → Run workflow |
 | Terminal | `gh workflow run scan.yml -f source=elevenlabs` |
-| Local | `pnpm worker scan --source elevenlabs --dry-run` |
+| Local | `pnpm worker scan --source elevenlabs --dry-run` (prints the digest preview) |
 
 ## Backups
 The Supabase free tier gives you no backups to restore or download, so a weekly `pg_dump` artifact in GitHub Actions (over `DATABASE_URL_SESSION`) is worth adding soon after M2 (backlog).

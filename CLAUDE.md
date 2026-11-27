@@ -46,6 +46,8 @@ pnpm db:seed [--file data/sheet.xlsx] [--dry-run]   # settings defaults + (with 
 pnpm worker sources:detect [--source <id>] [--write]
 pnpm worker sources:test <id>
 pnpm worker sources:set-config <id> --file <cfg.json> [--yes]   # M3: externally generated config
+pnpm worker telegram:test                 # send a test message (checks TELEGRAM_* secrets)
+pnpm worker digest:preview                # print the next digest for the current candidates (read-only)
 pnpm worker sources:setup <id> [--yes]    # M6 (deferred)
 pnpm worker sources:repair <id> [--yes]   # M6 (deferred)
 pnpm worker eval:score                    # M6 (deferred)

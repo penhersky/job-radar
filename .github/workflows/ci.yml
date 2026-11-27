@@ -42,18 +42,21 @@ jobs:
         env:
           NEXT_TELEMETRY_DISABLED: "1"
 
-  # M1+: apply Drizzle migrations on main (DATABASE_URL_SESSION = Supabase session pooler).
-  # Enabled once packages/db/migrations exists.
-  # migrate:
-  #   needs: check
-  #   if: github.ref == 'refs/heads/main' && github.event_name == 'push'
-  #   runs-on: ubuntu-latest
-  #   steps:
-  #     - uses: actions/checkout@v4
-  #     - uses: pnpm/action-setup@v4
-  #     - uses: actions/setup-node@v4
-  #       with: { node-version-file: .nvmrc, cache: pnpm }
-  #     - run: pnpm install --frozen-lockfile
-  #     - run: pnpm db:migrate
-  #       env:
-  #         DATABASE_URL_SESSION: ${{ secrets.DATABASE_URL_SESSION }}
+  # Apply Drizzle migrations on main (DATABASE_URL_SESSION = Supabase session pooler).
+  migrate:
+    needs: check
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    concurrency:
+      group: db-migrate
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version-file: .nvmrc, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm db:migrate
+        env:
+          DATABASE_URL_SESSION: ${{ secrets.DATABASE_URL_SESSION }}
