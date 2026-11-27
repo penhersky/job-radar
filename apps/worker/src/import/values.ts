@@ -4,8 +4,14 @@ import type { Cell } from "./readXlsx";
 
 const pad = (n: number) => String(n).padStart(2, "0");
 
-/** Text or null for empty. */
-export const textOf = (c: Cell | undefined): string | null => (c?.text ? c.text : null);
+/** Placeholders the sheet uses for "nothing here". */
+const EMPTY = new Set(["", "-", "—", "–", "n/a", "na"]);
+
+/** Text or null for empty / placeholder values. */
+export const textOf = (c: Cell | undefined): string | null => {
+  const t = c?.text?.trim() ?? "";
+  return EMPTY.has(t.toLowerCase()) ? null : t;
+};
 
 /**
  * `YYYY-MM-DD` from an Excel date cell or text (`dd.MM.yyyy`, `d.M.yy`, `dd/MM/yyyy`, `yyyy-MM-dd`).
@@ -80,6 +86,11 @@ const STATUS: Record<string, AppStatus> = {
   "": "applied",
   applied: "applied",
   sent: "applied",
+  // Values seen in the real sheet (2026-11-27): Requested, skiped, Stoped, In progress, Rejected.
+  requested: "applied",
+  stoped: "withdrawn",
+  stopped: "withdrawn",
+  "in progress": "screening",
   draft: "draft",
   skiped: "skipped",
   skipped: "skipped",

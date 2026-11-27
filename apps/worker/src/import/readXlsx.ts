@@ -76,7 +76,9 @@ export async function readWorkbook(path: string): Promise<SheetTab[]> {
       let any = false;
       for (const h of headers) {
         const c = toCell(row.getCell(h.col));
-        if (c.text || c.hyperlink || c.date || c.bool !== undefined) any = true;
+        // An unticked checkbox alone doesn't make a row non-empty (the sheet pre-fills them).
+        if (c.text && c.text.toLowerCase() !== "false") any = true;
+        if (c.hyperlink || c.date || c.bool === true) any = true;
         cells[h.name] = c;
       }
       if (any) rows.push({ rowNumber, cells });

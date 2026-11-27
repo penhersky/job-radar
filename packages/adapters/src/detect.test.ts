@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { HttpClient } from "./http/client";
-import { careerLinks, detectFromHtml, detectFromUrl, detectSource, siteOf } from "./detect";
+import { careerLinks, detectFromHtml, detectFromUrl, detectSource, siteOf, slugCandidates } from "./detect";
 import { SourceError } from "./errors";
 import type { AdapterRegistry } from "./registry";
 
@@ -39,6 +39,8 @@ describe("detectFromUrl (step 1)", () => {
     "https://www.linkedin.com/company/acme",
     "https://jobs.ashbyhq.com/embed",
     "https://apply.workable.com/",
+    "https://apply.workable.com/j/4E3A1B2C3D",
+    "https://jobs.workable.com/view/wJc6xfXQf",
     "not a url",
   ])("no match: %s", (url) => expect(detectFromUrl(url)).toBeNull());
 });
@@ -131,12 +133,50 @@ describe("detectSource", () => {
   });
 
   it("returns null with a note when nothing is found or the page fails", async () => {
-    expect(await detectSource("https://empty.com/", { http, registry: fakeAshby })).toMatchObject({ detection: null, note: "no ATS markers found" });
-    expect((await detectSource("https://gone.com/", { http, registry: fakeAshby })).note).toMatch(/could not load page/);
+    expect(await detectSource("https://empty.com/", { http, registry: fakeAshby, guess: false })).toMatchObject({ detection: null, note: "no ATS markers found" });
+    expect((await detectSource("https://gone.com/", { http, registry: fakeAshby, guess: false })).note).toMatch(/could not load page/);
+  });
+
+  it("guesses a board named after the company when the page shows no markers", async () => {
+    const tried: string[] = [];
+    const onlyRaya: AdapterRegistry = {
+      ashby: {
+        type: "ashby",
+        configSchema: { safeParse: (c: unknown) => ({ success: true, data: c }) } as never,
+        fetchJobs: async (c: { board: string }) => {
+          tried.push(`ashby:${c.board}`);
+          if (c.board !== "raya") throw new SourceError("http", "HTTP 404", { status: 404 });
+          return [{ title: "Engineer", url: "https://jobs.ashbyhq.com/raya/1" }];
+        },
+      } as never,
+    };
+    const r = await detectSource("https://empty.com/", { http, registry: onlyRaya, ownerName: "Raya" });
+    expect(tried).toEqual(["ashby:empty", "ashby:raya"]);
+    expect(r).toMatchObject({ via: "guess", verified: true, detection: { adapter: "ashby", config: { board: "raya" } } });
+    expect(r.note).toMatch(/guessed board name "raya"/);
+  });
+
+  it("never accepts a guessed board with 0 jobs", async () => {
+    const empty: AdapterRegistry = {
+      ashby: { type: "ashby", configSchema: { safeParse: (c: unknown) => ({ success: true, data: c }) } as never, fetchJobs: async () => [] },
+    };
+    expect((await detectSource("https://empty.com/", { http, registry: empty, ownerName: "Empty" })).detection).toBeNull();
   });
 
   it("detects from the URL alone without fetching the page", async () => {
     const r = await detectSource("https://jobs.ashbyhq.com/acme", { http, registry: fakeAshby });
     expect(r).toMatchObject({ via: "url", verified: true });
   });
+});
+
+describe("slugCandidates", () => {
+  it.each([
+    ["ElevenLabs", "https://elevenlabs.io/careers/positions", ["elevenlabs"]],
+    ["Raya", "https://rayatheapp.com/careers", ["rayatheapp", "raya"]],
+    ["Parity Technologies", "https://www.parity.io/careers", ["parity", "paritytechnologies"]],
+    ["Acme Inc.", "https://careers.acme.co.uk/", ["acme"]],
+    ["Fika Jobs", "https://careers.fikajobs.ai/jobs", ["fikajobs"]],
+    ["Reedsy", "https://wellfound.com/company/reedsy/jobs", ["reedsy"]],
+    ["SafetyWing", "https://safetywing.pinpointhq.com", ["safetywing"]],
+  ])("%s %s", (name, url, expected) => expect(slugCandidates(name, url)).toEqual(expected));
 });

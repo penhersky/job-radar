@@ -54,6 +54,9 @@ GET the page as static HTML, then look in `src`/`href` attributes, inline script
 
 If nothing matches, follow **one** level of links on the same site whose text or href matches `/careers|jobs|open (roles|positions)|join us|vacancies/i` (at most 3 links) and repeat step 2.
 
+### Step 2c: guess the board name
+Many career pages render their job list with JavaScript, so the static HTML carries no ATS marker (seen on elevenlabs.io, railway.com, resend.com, …). If steps 1–2 found nothing usable, try boards named after the company on Ashby, Lever and Greenhouse: candidates are the site's main domain label (skipped for job platforms such as wellfound, linkedin, workable, paylocity, pinpointhq, …) and the company name without spaces or legal suffixes. A guess counts only if the board answers with **≥ 1 job**; the note says "guessed board name … please confirm". Real run 2026-11-27: 7 companies configured this way (ElevenLabs, Fivetran, Railway, Raya, Reedsy, Resend, Zefir).
+
 ### Step 3: verify
 Run the detected adapter once. Success means it returns ≥ 1 job, or 0 jobs with a valid response shape (the company may have no openings). Save with `config_origin = "detect"`.
 

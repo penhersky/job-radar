@@ -3,6 +3,7 @@ import { withWorker } from "../context";
 import { APPLICATION_FIELDS, COMPANY_FIELDS, COMPANY_IGNORED, RESOURCE_FIELDS, resolveColumns } from "../import/fields";
 import { findTab, importSheet, type ImportReport, type TabNames } from "../import/importSheet";
 import { readWorkbook, type SheetTab } from "../import/readXlsx";
+import { userPath } from "../paths";
 import { formatTable } from "../table";
 
 export interface SheetTabOptions {
@@ -12,8 +13,9 @@ export interface SheetTabOptions {
 }
 
 async function load(file: string): Promise<SheetTab[]> {
-  if (!existsSync(file)) throw new Error(`file not found: ${file} (download the sheet as .xlsx: File → Download → Microsoft Excel)`);
-  return readWorkbook(file);
+  const path = userPath(file);
+  if (!existsSync(path)) throw new Error(`file not found: ${path} (download the sheet as .xlsx: File → Download → Microsoft Excel)`);
+  return readWorkbook(path);
 }
 
 /** `sheet:inspect --file`: tabs, headers, and how headers map to fields. */

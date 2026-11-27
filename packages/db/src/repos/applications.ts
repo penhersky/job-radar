@@ -27,12 +27,13 @@ export interface ApplicationInput {
 const sameJson = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
 /**
- * Upsert key: normalized `job_link`, else (lower(company_name), lower(position), applied_on).
+ * Upsert key: (normalized `job_link`, applied_on), else (lower(company_name), lower(position), applied_on).
+ * The date is part of the key because the sheet has separate entries for the same posting on different days.
  * Used by the sheet import.
  */
 export async function upsertApplication(db: DbOrTx, input: ApplicationInput): Promise<{ id: string; outcome: UpsertOutcome }> {
   const where = input.jobLink
-    ? eq(applications.jobLink, input.jobLink)
+    ? and(eq(applications.jobLink, input.jobLink), eq(applications.appliedOn, input.appliedOn))
     : and(
         eq(sql`lower(${applications.companyName})`, input.companyName.toLowerCase()),
         eq(sql`lower(${applications.position})`, input.position.toLowerCase()),

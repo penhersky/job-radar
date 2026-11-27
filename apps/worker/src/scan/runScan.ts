@@ -30,6 +30,7 @@ import {
   listUnconfiguredSources,
   markJobsMissing,
   markJobsSeen,
+  recordDetectionAttempt,
   reopenJobs,
   saveSourceConfig,
   startRun,
@@ -89,6 +90,8 @@ export interface ScanSummary {
 }
 
 const RETENTION_DAYS = 90;
+/** Unconfigured sources whose detection failed are retried by scans after this many days. */
+const DETECT_RETRY_DAYS = 7;
 const DEFAULT_SOURCE_TIMEOUT_MS = 60_000;
 
 const emptyCounters = (): RunCounters => ({
@@ -148,13 +151,17 @@ async function scanUnlocked(opts: ScanOptions, deps: ScanDeps): Promise<ScanSumm
   try {
     // 1. detection for unconfigured sources
     const detected: ScanSummary["detected"] = [];
-    const unconfigured = await listUnconfiguredSources(db, opts.sourceIds);
+    // Explicit --source always retries; otherwise a failed source is retried after DETECT_RETRY_DAYS.
+    const unconfigured = await listUnconfiguredSources(db, opts.sourceIds, {
+      notTriedSince: opts.sourceIds?.length ? undefined : new Date(now.getTime() - DETECT_RETRY_DAYS * 86_400_000),
+    });
     await Promise.all(
       unconfigured.map((s) =>
         limit.run(async () => {
           const r = await detectSource(s.url!, {
             http,
             log,
+            ownerName: s.ownerName,
             registry: deps.registry,
             signal: AbortSignal.timeout(deps.sourceTimeoutMs ?? DEFAULT_SOURCE_TIMEOUT_MS),
             maxJobs: profile.fetch.maxJobsPerSource,
@@ -162,6 +169,7 @@ async function scanUnlocked(opts: ScanOptions, deps: ScanDeps): Promise<ScanSumm
           });
           const saved = write && r.verified && r.detection !== null;
           if (saved) await saveSourceConfig(db, s.id, r.detection!.adapter, r.detection!.config, "detect");
+          else if (write) await recordDetectionAttempt(db, s.id, r.note, now);
           detected.push({ source: s.id, note: r.note, saved });
           log.info({ source: s.id, detected: r.detection?.adapter ?? null, verified: r.verified, saved }, "detect");
         }),

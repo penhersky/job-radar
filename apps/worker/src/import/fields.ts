@@ -17,7 +17,7 @@ export const COMPANY_FIELDS = {
 } as const satisfies FieldSpec<string>;
 
 /** Known columns that are deliberately not imported. */
-export const COMPANY_IGNORED = ["countofapplications", "applications"];
+export const COMPANY_IGNORED = ["countofapplications", "countofapplucations", "applications"];
 
 export const RESOURCE_FIELDS = {
   name: ["name", "resource", "resourcename", "agency", "title"],
@@ -41,7 +41,7 @@ export const APPLICATION_FIELDS = {
   startDate: ["startdate"],
   prescreeningDate: ["prescreeningdate", "prescreening"],
   hrCallDate: ["hrrecrutercalldate", "hrrecruitercalldate", "hrcalldate", "hrcall", "recrutercalldate", "recruitercalldate"],
-  techInterviewDate: ["techinterviewdate", "technicalinterviewdate", "techinterview", "technicalinterview", "interviewdate"],
+  techInterviewDate: ["technicalinterviewdate", "techinterviewdate", "techinterview", "technicalinterview", "interviewdate"],
   notes: ["notes", "note", "comment", "comments"],
 } as const satisfies FieldSpec<string>;
 

@@ -143,6 +143,24 @@ describe.skipIf(!testDatabaseUrl())("runScan (TEST_DATABASE_URL)", () => {
     expect(await getSourceRef(t.db, "acme")).toMatchObject({ status: "ok", consecutiveFailures: 0 });
   });
 
+  it("retries failed detection only after 7 days (unless --source)", async () => {
+    const nope = await upsertCompanyByName(t.db, { name: "Nope Co", careerUrl: "https://nope.invalid/careers" });
+    await ensureOwnerSource(t.db, { ownerType: "company", ownerId: nope.id, ownerName: "Nope Co", url: "https://nope.invalid/careers", status: "unconfigured" });
+    const offline = createHttpClient({ fetchImpl: (async () => { throw new TypeError("offline"); }) as unknown as typeof fetch, retries: 0 });
+    const scanWith = (over: Partial<ScanOptions> = {}) =>
+      runScan(
+        { trigger: "local", dryRun: false, notify: false, includeBroken: false, ...over },
+        { db: t.db, log: silentLogger, http: offline, registry: {}, now: () => new Date(T0 + day * DAY) },
+      );
+    day = 10;
+    expect((await scanWith()).detected.map((d) => d.source)).toEqual(["nope-co"]);
+    day = 12;
+    expect((await scanWith()).detected).toEqual([]);
+    expect((await scanWith({ sourceIds: ["nope-co"] })).detected.map((d) => d.source)).toEqual(["nope-co"]);
+    day = 20;
+    expect((await scanWith()).detected.map((d) => d.source)).toEqual(["nope-co"]);
+  });
+
   it("returns locked while another scan holds the lock", async () => {
     const outer = await withScanLock(t.db, () => scan());
     expect(outer).toEqual({ acquired: true, value: expect.objectContaining({ status: "locked" }) });

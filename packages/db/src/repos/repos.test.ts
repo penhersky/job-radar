@@ -147,6 +147,8 @@ describe.skipIf(!testDatabaseUrl())("repositories (TEST_DATABASE_URL)", () => {
     expect((await upsertApplication(t.db, { ...base, jobLink: "https://jobs.lever.co/acme/1" })).outcome).toBe("inserted");
     expect((await upsertApplication(t.db, { ...base, jobLink: "https://jobs.lever.co/acme/1" })).outcome).toBe("unchanged");
     expect((await upsertApplication(t.db, { ...base, jobLink: "https://jobs.lever.co/acme/1", status: "screening" })).outcome).toBe("updated");
+    // Same posting, another day: a separate entry.
+    expect((await upsertApplication(t.db, { ...base, appliedOn: "2026-10-20", jobLink: "https://jobs.lever.co/acme/1" })).outcome).toBe("inserted");
     expect((await upsertApplication(t.db, { ...base, companyName: "Beta", extra: { Interview: "x" } })).outcome).toBe("inserted");
     expect((await upsertApplication(t.db, { ...base, companyName: "Beta", extra: { Interview: "x" } })).outcome).toBe("unchanged");
     // Matching is case-insensitive; a re-import with different casing updates the stored text.

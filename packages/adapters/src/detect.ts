@@ -13,8 +13,8 @@ export interface Detection {
 export interface DetectResult {
   /** The detected adapter + config, or null. */
   detection: Detection | null;
-  /** How it was found. */
-  via: "url" | "html" | "link" | null;
+  /** How it was found. `guess` = a board named after the company answered with jobs. */
+  via: "url" | "html" | "link" | "guess" | null;
   /** True when the adapter ran and returned a valid response. Only verified detections are saved. */
   verified: boolean;
   jobCount?: number;
@@ -22,7 +22,7 @@ export interface DetectResult {
 }
 
 // Slugs that are path words, not board names.
-const NOT_A_SLUG = new Set(["embed", "api", "v0", "v1", "jobs", "job", "careers", "www", "apply", "posting-api", "job-board", "boards", "en-us", "en"]);
+const NOT_A_SLUG = new Set(["embed", "api", "v0", "v1", "jobs", "job", "careers", "www", "apply", "posting-api", "job-board", "boards", "en-us", "en", "j", "view", "company"]);
 const SLUG = "([A-Za-z0-9][A-Za-z0-9._-]*)";
 
 type Rule = { re: RegExp; build: (m: RegExpMatchArray, url: URL) => Detection | null };
@@ -127,8 +127,51 @@ export function careerLinks(html: string, pageUrl: string, max = 3): string[] {
   return out;
 }
 
+/** ATSs whose public board name is often just the company's name (step 2c). */
+const GUESSABLE: { adapter: AdapterType; config: (slug: string) => Record<string, string> }[] = [
+  { adapter: "ashby", config: (slug) => ({ board: slug }) },
+  { adapter: "lever", config: (slug) => ({ site: slug, region: "global" }) },
+  { adapter: "greenhouse", config: (slug) => ({ token: slug, region: "global" }) },
+];
+
+const GENERIC_LABELS = new Set(["careers", "jobs", "career", "apply", "recruiting", "work", "join", "hiring", "about"]);
+/** Job platforms: their domain says nothing about the company's own board name. */
+const PLATFORM_LABELS = new Set([
+  "wellfound", "linkedin", "workable", "indeed", "glassdoor", "paylocity", "bamboohr", "pinpointhq", "ashbyhq", "lever",
+  "greenhouse", "myworkdayjobs", "smartrecruiters", "recruitee", "rippling", "teamtailor", "personio", "breezy", "jobvite",
+  "icims", "factorial", "teambase", "jobgether", "workatastartup", "ycombinator", "osrecruit",
+]);
+
+/**
+ * Board-name candidates: the site's main domain label and the company name without spaces/dashes,
+ * e.g. ("ElevenLabs", "https://elevenlabs.io/careers") → ["elevenlabs"]; ("Raya", "https://rayatheapp.com") → ["rayatheapp", "raya"].
+ */
+export function slugCandidates(ownerName: string | undefined, url: string): string[] {
+  const out: string[] = [];
+  try {
+    const label = siteOf(new URL(url).host).split(".")[0] ?? "";
+    if (label && !GENERIC_LABELS.has(label) && !PLATFORM_LABELS.has(label)) out.push(label);
+  } catch {
+    // ignore bad URLs
+  }
+  if (ownerName) {
+    const compact = ownerName
+      .normalize("NFKD")
+      .replace(/[̀-ͯ]/g, "")
+      .toLowerCase()
+      .replace(/\b(inc|ltd|llc|gmbh|corp|corporation)\b\.?/g, "")
+      .replace(/[^a-z0-9]/g, "");
+    if (compact) out.push(compact);
+  }
+  return [...new Set(out)].filter((s) => s.length >= 3);
+}
+
 export interface DetectDeps {
   http: HttpClient;
+  /** Company/agency name, for board-name guessing (step 2c). */
+  ownerName?: string;
+  /** Try `<name>` boards on Ashby/Lever/Greenhouse when the page shows no markers (default true). */
+  guess?: boolean;
   log?: Logger;
   signal?: AbortSignal;
   searchTerms?: readonly string[];
@@ -149,25 +192,44 @@ export async function detectSource(url: string, deps: DetectDeps): Promise<Detec
   const direct = detectFromUrl(url);
   if (direct) return verify(direct, "url");
 
-  let html: string;
+  let html: string | null = null;
+  let pageNote = "no ATS markers found";
   try {
     html = await deps.http.getText(url, { signal: deps.signal, headers: { Accept: "text/html,*/*;q=0.8" } });
   } catch (e) {
-    return { detection: null, via: null, verified: false, note: `could not load page: ${(e as Error).message}` };
+    pageNote = `could not load page: ${(e as Error).message}`;
   }
-  const fromPage = detectFromHtml(html);
-  if (fromPage.length) return verify(fromPage[0]!, "html", fromPage.slice(1));
 
-  for (const link of careerLinks(html, url)) {
-    try {
-      const sub = await deps.http.getText(link, { signal: deps.signal, headers: { Accept: "text/html,*/*;q=0.8" } });
-      const found = detectFromHtml(sub);
-      if (found.length) return verify(found[0]!, "link", found.slice(1), link);
-    } catch (e) {
-      log.debug({ link, err: (e as Error).message }, "career link failed");
+  if (html !== null) {
+    const fromPage = detectFromHtml(html);
+    if (fromPage.length) {
+      const r = await verify(fromPage[0]!, "html", fromPage.slice(1));
+      if (r.verified || !getAdapter(r.detection!.adapter, registry)) return r;
+      pageNote = r.note; // marker found but its board failed; fall through to guessing
+    } else {
+      for (const link of careerLinks(html, url)) {
+        try {
+          const sub = await deps.http.getText(link, { signal: deps.signal, headers: { Accept: "text/html,*/*;q=0.8" } });
+          const found = detectFromHtml(sub);
+          if (found.length) return verify(found[0]!, "link", found.slice(1), link);
+        } catch (e) {
+          log.debug({ link, err: (e as Error).message }, "career link failed");
+        }
+      }
     }
   }
-  return { detection: null, via: null, verified: false, note: "no ATS markers found" };
+
+  // Step 2c: JS-rendered pages hide the ATS; try boards named after the company.
+  if (deps.guess !== false && deps.verify !== false) {
+    for (const slug of slugCandidates(deps.ownerName, url)) {
+      for (const g of GUESSABLE) {
+        if (!getAdapter(g.adapter, registry)) continue;
+        const r = await verify({ adapter: g.adapter, config: g.config(slug) }, "guess");
+        if (r.verified && (r.jobCount ?? 0) > 0) return { ...r, note: `${r.note} (guessed board name "${slug}"; please confirm it's this company)` };
+      }
+    }
+  }
+  return { detection: null, via: null, verified: false, note: pageNote };
 
   async function verify(d: Detection, via: DetectResult["via"], others: Detection[] = [], from?: string): Promise<DetectResult> {
     const where = from ? ` (via ${from})` : "";

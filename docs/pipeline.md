@@ -10,7 +10,7 @@
 - Insert a `runs` row with status `running` (skipped in dry-run). If started from a task, set `runs.task_id` and mirror progress lines into `worker_tasks.log` (batched, at most 1 write per second).
 
 ### 1. Detection for new sources
-For each enabled source with status `unconfigured` and a URL, run `detect()` (static, deterministic). On success, save the adapter and config (`config_origin = detect`) and set status `ok`. (Sources are created by the sheet import and by the UI; there's no sync step.)
+For each enabled source with status `unconfigured` and a URL, run `detect()` (static, deterministic). On success, save the adapter and config (`config_origin = detect`) and set status `ok`. On failure, record the attempt (`last_run_at`, the note in `last_error`); scans retry such a source only after **7 days** (an explicit `--source` or `sources:detect` always retries), so the daily run doesn't hammer pages that need M4 adapters or a config import. (Sources are created by the sheet import and by the UI; there's no sync step.)
 
 ### 2. Select runnable sources
 A source runs when `enabled`, `adapter` is set, `status ∈ {ok, suspect}` (plus `broken` if `includeBroken`), the company's interest isn't in `profile.skipInterestLevels` and the company isn't archived, and it matches `sourceIds` if those were given.

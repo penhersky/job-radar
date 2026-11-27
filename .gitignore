@@ -18,8 +18,11 @@ next-env.d.ts
 *-key.json
 service-account*.json
 
-# local data (sheet export etc.)
+# local data (sheet export etc.); never commit spreadsheets with personal data
 data/
+*.xlsx
+*.xls
+*.csv
 
 # playwright
 test-results/

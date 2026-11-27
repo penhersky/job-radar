@@ -1,6 +1,6 @@
 import { compileFilters, filterJob, normalizeJobs, validateExtraction } from "@job-radar/core";
 import { createHttpClient, detectSource, runAdapter, Semaphore } from "@job-radar/adapters";
-import { getProfile, getSourceRef, listUnconfiguredSources, saveSourceConfig, type SourceRow } from "@job-radar/db";
+import { getProfile, getSourceRef, listUnconfiguredSources, recordDetectionAttempt, saveSourceConfig, type SourceRow } from "@job-radar/db";
 import { withWorker } from "../context";
 import { formatTable } from "../table";
 
@@ -26,9 +26,10 @@ export async function sourcesDetectCommand(o: { source?: string; write: boolean 
     const rows = await Promise.all(
       targets.map((s) =>
         limit.run(async () => {
-          const r = await detectSource(s.url!, { http, log, signal: AbortSignal.timeout(60_000) });
+          const r = await detectSource(s.url!, { http, log, ownerName: s.ownerName, signal: AbortSignal.timeout(90_000) });
           const saved = o.write && r.verified && r.detection !== null;
           if (saved) await saveSourceConfig(db, s.id, r.detection!.adapter, r.detection!.config, "detect");
+          else if (o.write) await recordDetectionAttempt(db, s.id, r.note, new Date());
           return {
             source: s.id,
             url: s.url,

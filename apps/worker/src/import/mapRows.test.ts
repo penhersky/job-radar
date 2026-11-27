@@ -57,6 +57,39 @@ describe("resources", () => {
     const { record } = mapResourceRow(row({ Name: "Jobgether", Where: "https://jobgether.com", Comment: "remote board" }), cols, headers);
     expect(record).toMatchObject({ resource: { name: "Jobgether", url: "https://jobgether.com", notes: "remote board" }, sourceStatus: "unconfigured" });
   });
+
+  it("folds unmapped columns into notes (real headers: Name, Relevancr, Location, Link)", () => {
+    const headers = ["Name", "Relevancr", "Location", "Link"];
+    const cols = resourceColumns(headers);
+    const { record } = mapResourceRow(row({ Name: "Shuter Smith", Relevancr: "Low", Location: "Netherlands", Link: "https://shutersmith.com/jobs/" }), cols, headers);
+    expect(record?.resource).toMatchObject({ url: "https://shutersmith.com/jobs/", notes: "Relevancr: Low\nLocation: Netherlands" });
+  });
+
+  it("names a nameless resource after its link's domain", () => {
+    const headers = ["Name", "Location", "Link"];
+    const { record, problems } = mapResourceRow(row({ Location: "USA", Link: "https://www.recruiterforge.com/jobs/" }), resourceColumns(headers), headers);
+    expect(record?.resource.name).toBe("recruiterforge.com");
+    expect(problems[0]).toMatch(/no resource name/);
+  });
+});
+
+describe("real-sheet quirks", () => {
+  it("treats '-' placeholders as empty", () => {
+    const cols = companyColumns(["Name", "Career Page", "Potential Recruter", "Count of Applucations"]);
+    expect(cols.unmapped).toEqual([]);
+    const { record, problems } = mapCompanyRow(row({ Name: "X", "Career Page": "-", "Potential Recruter": "-" }), cols);
+    expect(problems).toEqual([]);
+    expect(record).toMatchObject({ company: { recruiterContact: null, careerUrl: null }, sourceStatus: "manual" });
+  });
+
+  it("maps the sheet's statuses and keeps the original wording", () => {
+    const cols = applicationColumns(["Date", "Compnay name", "Position", "Staus"]);
+    const map = (s: string) => mapApplicationRow(row({ Date: "01.10.2026", "Compnay name": "A", Position: "B", Staus: s }), cols).record;
+    expect(map("Requested")).toMatchObject({ status: "applied", extra: { Staus: "Requested" } });
+    expect(map("Stoped")).toMatchObject({ status: "withdrawn", extra: { Staus: "Stoped" } });
+    expect(map("In progress")).toMatchObject({ status: "screening", extra: { Staus: "In progress" } });
+    expect(map("Rejected")).toMatchObject({ status: "rejected", extra: {} });
+  });
 });
 
 describe("applications", () => {
@@ -109,8 +142,14 @@ describe("applications", () => {
     expect(problems[0]).toMatch(/unknown status/);
   });
 
-  it("skips rows without a readable date or company", () => {
+  it("skips rows without a readable date; blank rows silently", () => {
     expect(mapApplicationRow(row({ Date: "??", "Compnay name": "A", Position: "B" }), cols).record).toBeNull();
-    expect(mapApplicationRow(row({ Date: "01.10.2026", Position: "B" }), cols).record).toBeNull();
+    expect(mapApplicationRow(row({ Date: "01.10.2026" }), cols)).toEqual({ record: null, problems: [] });
+  });
+
+  it("keeps rows without a company as 'Unknown (via <resource>)'", () => {
+    const { record, problems } = mapApplicationRow(row({ Date: "01.10.2026", "Compnay name": "-", Resource: "jobgether", Position: "Backend Engineer" }), cols);
+    expect(record).toMatchObject({ companyName: "Unknown (via jobgether)", position: "Backend Engineer" });
+    expect(problems[0]).toMatch(/no company name/);
   });
 });

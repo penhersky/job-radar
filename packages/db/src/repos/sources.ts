@@ -78,8 +78,15 @@ export async function listRunnableSources(db: DbOrTx, f: RunnableFilter = {}): P
   return rows.map(toRef);
 }
 
-/** Enabled, unconfigured sources with a URL (detection candidates). */
-export async function listUnconfiguredSources(db: DbOrTx, sourceIds?: readonly string[]): Promise<SourceRow[]> {
+/**
+ * Enabled, unconfigured sources with a URL (detection candidates).
+ * `notTriedSince`: skip sources whose last detection attempt (`last_run_at`) is newer than this.
+ */
+export async function listUnconfiguredSources(
+  db: DbOrTx,
+  sourceIds?: readonly string[],
+  opts: { notTriedSince?: Date } = {},
+): Promise<SourceRow[]> {
   const rows = await selectRefs(
     db,
     and(
@@ -88,9 +95,15 @@ export async function listUnconfiguredSources(db: DbOrTx, sourceIds?: readonly s
       isNotNull(sources.url),
       notArchived,
       sourceIds?.length ? inArray(sources.id, [...sourceIds]) : undefined,
+      opts.notTriedSince ? sql`(${sources.lastRunAt} is null or ${sources.lastRunAt} < ${opts.notTriedSince.toISOString()}::timestamptz)` : undefined,
     ),
   );
   return rows.map(toRef);
+}
+
+/** Remember a failed detection attempt so daily scans don't retry it every run. */
+export async function recordDetectionAttempt(db: DbOrTx, id: string, note: string, now: Date): Promise<void> {
+  await db.update(sources).set({ lastRunAt: now, lastError: note.slice(0, 500) }).where(eq(sources.id, id));
 }
 
 export async function getSourceRef(db: DbOrTx, id: string): Promise<SourceRow | null> {

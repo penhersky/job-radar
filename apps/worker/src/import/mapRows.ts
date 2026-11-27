@@ -61,8 +61,6 @@ export interface ResourceRecord {
 }
 
 export function mapResourceRow(row: SheetRow, cols: ColumnMap<ResourceFields>, headers: readonly string[]): Mapped<ResourceRecord> {
-  const name = textOf(get(row, cols, "name"));
-  if (!name) return { record: null, problems: ["no resource name"] };
   // URL column by alias, else the first column whose value looks like a URL.
   let url = cellUrl(get(row, cols, "url"));
   if (!url) {
@@ -73,22 +71,42 @@ export function mapResourceRow(row: SheetRow, cols: ColumnMap<ResourceFields>, h
     }
   }
   if (!url) url = cellUrl(get(row, cols, "name"));
+  // No name: fall back to the link's domain (e.g. "recruiterforge.com").
+  const problems: string[] = [];
+  let name = textOf(get(row, cols, "name"));
+  if (!name && url) {
+    name = new URL(url).host.replace(/^www\./, "");
+    problems.push(`no resource name; using "${name}"`);
+  }
+  if (!name) return { record: null, problems: ["no resource name and no link"] };
+  // resources has no `extra`: other columns (e.g. "Relevancr", "Location") become note lines.
+  const noteLines = [
+    textOf(get(row, cols, "notes")),
+    ...cols.unmapped.map((h) => {
+      const v = textOf(row.cells[h]);
+      return v && !cellUrl(row.cells[h]) ? `${h}: ${v}` : null;
+    }),
+  ].filter((l): l is string => !!l);
   return {
     record: {
-      resource: { name, url, kind: textOf(get(row, cols, "kind")), notes: textOf(get(row, cols, "notes")) },
+      resource: { name, url, kind: textOf(get(row, cols, "kind")), notes: noteLines.join("\n") || null },
       sourceUrl: url,
       sourceStatus: !url || isLinkedIn(url) ? "manual" : "unconfigured",
     },
-    problems: [],
+    problems,
   };
 }
 
 export function mapApplicationRow(row: SheetRow, cols: ColumnMap<ApplicationFields>): Mapped<ApplicationInput> {
   const problems: string[] = [];
-  const companyName = textOf(get(row, cols, "companyName"));
+  const rawCompany = textOf(get(row, cols, "companyName"));
   const position = textOf(get(row, cols, "position"));
-  if (!companyName && !position) return { record: null, problems: ["no company and no position"] };
-  if (!companyName) return { record: null, problems: ["no company name"] };
+  // Blank row (e.g. only a date or pre-filled checkboxes): skip silently.
+  if (!rawCompany && !position) return { record: null, problems: [] };
+  // Aggregator/LinkedIn postings often have no hiring company in the sheet; keep the row anyway.
+  const resource = textOf(get(row, cols, "resource"));
+  const companyName = rawCompany ?? `Unknown (via ${resource ?? "unknown source"})`;
+  if (!rawCompany) problems.push(`no company name; imported as "${companyName}"`);
 
   const dateCell = get(row, cols, "appliedOn");
   const appliedOn = parseSheetDate(dateCell);
@@ -103,10 +121,9 @@ export function mapApplicationRow(row: SheetRow, cols: ColumnMap<ApplicationFiel
 
   const statusText = textOf(get(row, cols, "status"));
   const { status, known } = mapStatus(statusText);
-  if (!known) {
-    extra[cols.fields.status ?? "Status"] = statusText ?? "";
-    problems.push(`unknown status "${statusText}" → applied (kept in extra)`);
-  }
+  // Keep the sheet's own wording whenever it isn't literally the enum value (e.g. "Requested", "Stoped").
+  if (statusText && statusText.toLowerCase().replace(/\s+/g, "_") !== status) extra[cols.fields.status ?? "Status"] = statusText;
+  if (!known) problems.push(`unknown status "${statusText}" → applied (kept in extra)`);
 
   const date = (f: ApplicationFields) => {
     const c = get(row, cols, f);
@@ -121,7 +138,7 @@ export function mapApplicationRow(row: SheetRow, cols: ColumnMap<ApplicationFiel
       appliedOn,
       verdict: textOf(get(row, cols, "verdict")),
       companyName,
-      resource: textOf(get(row, cols, "resource")),
+      resource,
       position: position ?? "(unknown position)",
       jobLink: jobLinkOf(get(row, cols, "jobLink")),
       status,
