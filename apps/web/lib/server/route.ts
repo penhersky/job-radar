@@ -35,26 +35,38 @@ export function searchParamsToObject(sp: URLSearchParams): Record<string, string
  * GET route handler: auth guard → zod-validated query → handler → JSON.
  * Errors: invalid query → 400, NotFoundError → 404, anything else → 500 (logged).
  */
+/** Personal data: never cache responses in browsers, CDNs or Netlify's edge. */
+const NO_STORE = { "Cache-Control": "private, no-store" };
+const json = (body: unknown, status = 200) => NextResponse.json(body, { status, headers: NO_STORE });
+
 export function getRoute<S extends z.ZodType>(querySchema: S, handler: (args: HandlerArgs<z.infer<S>>) => Promise<unknown>) {
   return async (req: Request, ctx: RouteContext): Promise<Response> => {
-    const auth = await authorizeApiRequest();
-    if (!auth.ok) return NextResponse.json({ error: auth.error }, { status: auth.status });
+    const auth = authorizeApiRequest(req);
+    if (!auth.ok) return json({ error: auth.error }, auth.status);
 
     const parsed = querySchema.safeParse(searchParamsToObject(new URL(req.url).searchParams));
     if (!parsed.success) {
-      return NextResponse.json(
+      return json(
         { error: "invalid query", issues: parsed.error.issues.map((i) => ({ path: i.path.join("."), message: i.message })) },
-        { status: 400 },
+        400,
       );
     }
     try {
       const params = (await ctx?.params) ?? {};
-      const body = await handler({ db: getDb(), query: parsed.data, params, req });
-      return NextResponse.json(body);
+      const args = {
+        // Lazy: routes that never query (e.g. /api/auth/check) don't need a DB connection.
+        get db() {
+          return getDb();
+        },
+        query: parsed.data,
+        params,
+        req,
+      };
+      return json(await handler(args));
     } catch (e) {
-      if (e instanceof NotFoundError) return NextResponse.json({ error: e.message }, { status: 404 });
+      if (e instanceof NotFoundError) return json({ error: e.message }, 404);
       console.error(`[api] ${req.method} ${new URL(req.url).pathname}`, e);
-      return NextResponse.json({ error: "internal error" }, { status: 500 });
+      return json({ error: "internal error" }, 500);
     }
   };
 }

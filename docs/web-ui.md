@@ -7,7 +7,7 @@ Next.js App Router (latest stable), Tailwind + shadcn/ui, TanStack Table for dat
 - Client data layer: **TanStack Query** (from M3) on top of `lib/api/client.ts`: queries keyed by route + query, mutations invalidate the affected keys, optimistic updates via `onMutate` (Inbox triage), polling via `refetchInterval` for worker tasks.
 - Route handlers are thin: `getRoute(querySchema, handler)` from `lib/server/route.ts` = auth guard → zod validation (unknown params → 400) → repository call → JSON (`NotFoundError` → 404, else 500). Writes get the same treatment with a body schema (M3).
 - Only `app/api/**` and `lib/server/**` may import `@job-radar/db` (lint; `import type` is allowed so the UI can share response types). `lib/server/**` imports `server-only`.
-- Until sign-in exists (M3), the guard allows data routes only outside production; a production build answers 401.
+- **Interim auth until Supabase Auth (M3): app passkey.** `APP_PASSKEY` (env, 16+ chars) is a shared secret. `<PasskeyGate>` (wraps the `(app)` layout) asks for it once, verifies it with `GET /api/auth/check`, and keeps it in `localStorage` (`job-radar:passkey`; in-memory fallback if storage is blocked). `lib/api/client.ts` sends it as the `X-App-Passkey` header on every request; any 401 clears it and the gate asks again. The top bar's **Lock** button forgets it on this device. The server compares in constant time. Without `APP_PASSKEY`: routes are open outside production (local dev) and answer 401 in production. All `/api` data responses are `Cache-Control: private, no-store`. M3 replaces this with Google sign-in (or keeps it as a fallback; decide then).
 
 ### Routes (built so far: reads)
 | Route | Query | Response |
@@ -23,6 +23,7 @@ Next.js App Router (latest stable), Tailwind + shadcn/ui, TanStack Table for dat
 | `GET /api/applications` | `status` (multi), `needFollowUp`, `companyId` | `{ items }` |
 | `GET /api/settings` | — | `{ profile, candidate, updatedAt }` |
 | `GET /api/health` | — | `{ ok, latencyMs }` (public) |
+| `GET /api/auth/check` | — | `{ ok: true }` if the `X-App-Passkey` header is accepted, else 401 |
 
 Multi-value params accept repeats or commas (`?triage=new&triage=later`, `?status=ok,broken`). M3 adds the writes: `PATCH /api/jobs/:id` (triage, notes), `POST /api/jobs/triage` (bulk), `POST/PATCH /api/companies`, `PATCH /api/sources/:id`, `POST /api/sources/:id/detect|test`, `POST /api/tasks` + `GET /api/tasks/:id`, `POST /api/applications`; M5: `PATCH /api/applications/:id`, `PUT /api/settings/:key`, CSV exports.
 

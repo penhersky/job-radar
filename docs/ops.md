@@ -41,7 +41,7 @@ On push and PR: install → `turbo run typecheck lint test`. On push to main: al
 - The worker writes `gh_run_url` into the task on start.
 
 Secrets for both: `DATABASE_URL_SESSION`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`, `APP_URL`; from M6 also `LLM_API_KEY`. Vars (M6): `LLM_PROVIDER`, `LLM_SCORE_MODEL`, `LLM_SETUP_MODEL`, `AUTO_REPAIR`.
-Vercel env: `DATABASE_URL`, `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `ALLOWED_EMAILS`, `CONFIG_API_TOKEN` (a long random string; leave unset to keep the config API off), `GITHUB_DISPATCH_TOKEN`, `GITHUB_REPO`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`, `APP_URL`.
+Web host env (Vercel or Netlify): `APP_PASSKEY` (interim auth until M3; 16+ random chars, e.g. `openssl rand -hex 24`; without it every data route answers 401 in production), `DATABASE_URL`, `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `ALLOWED_EMAILS`, `CONFIG_API_TOKEN` (a long random string; leave unset to keep the config API off), `GITHUB_DISPATCH_TOKEN`, `GITHUB_REPO`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`, `APP_URL`.
 
 Cost: a daily scan of 2–5 minutes plus a few tasks is roughly 100–250 Actions minutes a month, within the free quota for private repos.
 

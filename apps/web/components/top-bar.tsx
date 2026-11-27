@@ -1,4 +1,5 @@
 import { Play } from "lucide-react";
+import { LockButton } from "@/components/passkey-gate";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
@@ -18,6 +19,7 @@ export function TopBar() {
           <Play aria-hidden />
           Run scan
         </Button>
+        <LockButton />
       </div>
     </header>
   );

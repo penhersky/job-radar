@@ -4,6 +4,7 @@ import { seedSettings } from "@job-radar/db/seed-settings";
 import { createTestDb, testDatabaseUrl, type TestDb } from "@job-radar/db/testing";
 import { searchParamsToObject } from "@/lib/server/route";
 import { GET as getApplications } from "./applications/route";
+import { GET as checkAuth } from "./auth/check/route";
 import { GET as getCompanies } from "./companies/route";
 import { GET as getCompany } from "./companies/[id]/route";
 import { GET as getJobs } from "./jobs/route";
@@ -134,11 +135,29 @@ describe.skipIf(!testDatabaseUrl())("data API routes (TEST_DATABASE_URL)", () =>
     expect(r.body).toMatchObject({ profile: { fetch: { concurrency: 4 } }, candidate: { markdown: expect.any(String) } });
   });
 
-  it("returns 401 in production until sign-in exists (M3)", async () => {
+  it("returns 401 in production when no APP_PASSKEY is configured", async () => {
     vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("APP_PASSKEY", "");
     try {
       const r = await call(getJobs, "/api/jobs");
       expect(r.status).toBe(401);
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
+  it("with APP_PASSKEY: data routes need the header; /api/auth/check reports it", async () => {
+    vi.stubEnv("APP_PASSKEY", "correct-horse-battery-staple");
+    try {
+      const withKey = (path: string, key?: string) => new Request(`http://localhost${path}`, { headers: key ? { "x-app-passkey": key } : {} });
+      const ctx = { params: Promise.resolve({}) };
+      const noKey = await getJobs(withKey("/api/jobs"), ctx);
+      expect(noKey.status).toBe(401);
+      expect(noKey.headers.get("cache-control")).toContain("no-store");
+      expect((await getJobs(withKey("/api/jobs", "nope"), ctx)).status).toBe(401);
+      expect((await getJobs(withKey("/api/jobs", "correct-horse-battery-staple"), ctx)).status).toBe(200);
+      expect((await checkAuth(withKey("/api/auth/check", "correct-horse-battery-staple"), ctx)).status).toBe(200);
+      expect((await checkAuth(withKey("/api/auth/check", "nope"), ctx)).status).toBe(401);
     } finally {
       vi.unstubAllEnvs();
     }
