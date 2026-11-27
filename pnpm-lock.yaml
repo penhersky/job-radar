@@ -209,6 +209,9 @@ importers:
       '@job-radar/tsconfig':
         specifier: workspace:*
         version: link:../tsconfig
+      yaml:
+        specifier: ^2.9.1
+        version: 2.9.1
 
   packages/db:
     dependencies:

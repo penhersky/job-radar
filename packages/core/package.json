@@ -16,6 +16,7 @@
   },
   "devDependencies": {
     "@job-radar/eslint-config": "workspace:*",
-    "@job-radar/tsconfig": "workspace:*"
+    "@job-radar/tsconfig": "workspace:*",
+    "yaml": "^2.9.1"
   }
 }
