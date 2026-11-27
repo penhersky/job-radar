@@ -17,7 +17,7 @@
     "format:check": "prettier --check .",
     "db:generate": "pnpm --filter @job-radar/db run db:generate",
     "db:migrate": "pnpm --filter @job-radar/db run db:migrate",
-    "db:seed": "pnpm --filter @job-radar/db run db:seed",
+    "db:seed": "pnpm --silent --filter @job-radar/worker run cli seed",
     "db:studio": "pnpm --filter @job-radar/db run db:studio",
     "db:test:up": "docker compose -f docker-compose.test.yml up -d --wait",
     "db:test:down": "docker compose -f docker-compose.test.yml down"

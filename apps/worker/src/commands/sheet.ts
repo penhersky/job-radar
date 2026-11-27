@@ -1,7 +1,7 @@
 import { existsSync } from "node:fs";
 import { withWorker } from "../context";
 import { APPLICATION_FIELDS, COMPANY_FIELDS, COMPANY_IGNORED, RESOURCE_FIELDS, resolveColumns } from "../import/fields";
-import { findTab, importSheet, type ImportReport, type TabNames } from "../import/importSheet";
+import { findTab, seedDatabase, type ImportReport, type TabNames } from "../import/seedDatabase";
 import { readWorkbook, type SheetTab } from "../import/readXlsx";
 import { userPath } from "../paths";
 import { formatTable } from "../table";
@@ -50,19 +50,25 @@ export async function sheetInspectCommand(o: { file: string } & SheetTabOptions)
   return 0;
 }
 
-/** `import:sheet --file [--dry-run]` */
-export async function importSheetCommand(o: { file: string; dryRun: boolean } & SheetTabOptions): Promise<number> {
-  const tabs = await load(o.file);
+/** `seed [--file <xlsx>] [--dry-run]` (root: `pnpm db:seed`) */
+export async function seedCommand(o: { file?: string; dryRun: boolean } & SheetTabOptions): Promise<number> {
+  const tabs = o.file ? await load(o.file) : undefined;
   const names: TabNames = { companies: o.companiesTab, resources: o.resourcesTab, applications: o.applicationsTab };
   return withWorker(async ({ db }) => {
-    const report = await importSheet(db, tabs, names, { dryRun: o.dryRun });
-    printReport(report);
-    return report.missingTabs.length ? 1 : 0;
+    const report = await seedDatabase(db, { tabs, names, dryRun: o.dryRun });
+    console.log(report.dryRun ? "DRY RUN — rolled back, nothing written\n" : "Seed committed\n");
+    console.log(`settings: ${report.settings.length ? `inserted ${report.settings.join(", ")}` : "already present"}`);
+    if (!report.sheet) {
+      console.log("sheet: skipped (pass --file <sheet.xlsx> to import Companies, Resources and Applications)");
+      return 0;
+    }
+    printReport(report.sheet);
+    return report.sheet.missingTabs.length ? 1 : 0;
   });
 }
 
 export function printReport(r: ImportReport): void {
-  console.log(r.dryRun ? "DRY RUN — rolled back, nothing written\n" : "Import committed\n");
+  console.log("");
   const row = (what: string, c: { inserted: number; updated: number; unchanged: number; skipped: number }, extra = "") => ({ what, ...c, extra });
   console.log(
     formatTable(

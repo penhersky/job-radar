@@ -191,8 +191,8 @@ Plain async functions grouped by entity, shared by web and worker, e.g. `jobsRep
 
 ---
 
-## Sheet import (`apps/worker` → `pnpm worker import:sheet --file <sheet.xlsx> [--dry-run]`)
-A one-off, idempotent import (safe to re-run; it upserts). Tab names are options with defaults: `--companies-tab Companies --resources-tab Resources --applications-tab Applications` (verify the real names in M1).
+## Seed and sheet import (`pnpm db:seed [--file <sheet.xlsx>] [--dry-run]`)
+`pnpm db:seed` runs the worker's `seed` command in one transaction: it inserts the `settings` defaults from `config/*.example.*` if missing, and, when `--file` is given, imports the sheet. It's idempotent (upserts), so it can be re-run after editing the sheet. Tab names are options with defaults: `--companies-tab Companies --resources-tab Resources --applications-tab Applications` (verify the real names in M1).
 - **Input:** the Google Sheet downloaded as Excel (File → Download → Microsoft Excel (.xlsx)), saved locally, e.g. `data/sheet.xlsx` (`data/` is gitignored). Read with `exceljs`; no Google Cloud credentials. `pnpm worker sheet:inspect --file <sheet.xlsx>` prints tab names and headers.
 - Find headers by normalized name (`lowercase`, strip non-alphanumerics) with aliases, because headers have typos. For URL columns, prefer the cell's `hyperlink` over its displayed text. Date cells may be real Excel dates or `dd.MM.yyyy` text; accept both.
 Verified against the real workbook on 2026-11-27 (tabs: `Applications` 138 real rows, `Companies` 70, `Resources` 42, plus `Letters` and `Leads`, which aren't imported). Placeholders `-`, `—`, `n/a` count as empty.

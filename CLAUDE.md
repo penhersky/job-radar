@@ -41,7 +41,7 @@ pnpm dev                          # web on :3000
 pnpm worker scan [--source <id>] [--dry-run] [--no-notify] [--include-broken] [--trigger local]
 pnpm worker task <taskId>         # what task.yml runs
 pnpm worker sheet:inspect --file data/sheet.xlsx
-pnpm worker import:sheet --file data/sheet.xlsx [--dry-run]
+pnpm db:seed [--file data/sheet.xlsx] [--dry-run]   # settings defaults + (with --file) the sheet import; idempotent
 pnpm worker sources:detect [--source <id>] [--write]
 pnpm worker sources:test <id>
 pnpm worker sources:set-config <id> --file <cfg.json> [--yes]   # M3: externally generated config

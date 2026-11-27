@@ -5,7 +5,7 @@ const COMMANDS = [
   "scan",
   "task",
   "sheet:inspect",
-  "import:sheet",
+  "seed",
   "sources:detect",
   "sources:test",
   "sources:set-config",

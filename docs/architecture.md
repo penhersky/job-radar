@@ -58,7 +58,7 @@ flowchart LR
   K --> LLM
   K --> TG
   W -- inline "Test source"<br/>(json/html adapters only) --> ATS
-  GS -. import:sheet .-> K
+  GS -. db:seed --file .-> K
 ```
 - **Cron (daily):** worker `scan` → DB → Telegram digest.
 - **UI "Run scan now", "AI setup", "Repair", "Test (browser)":** the server action inserts a `worker_tasks` row (`queued`) and calls the GitHub API `workflow_dispatch` with `task_id`. The worker runs `task <id>`, streams progress lines into `worker_tasks.log`, and sets `succeeded` or `failed` plus `result`. The UI polls every 3 s while a task is active.
@@ -84,10 +84,10 @@ apps/
     lib/supabase/{server,client}.ts   # @supabase/ssr clients (auth session only)
     lib/auth.ts             # requireUser(): session + ALLOWED_EMAILS check
   worker/                   # Node CLI (tsx in CI)
-    src/cli.ts              # scan | task <id> | sources:* | import:sheet | eval:score
-    src/runScan.ts          # pipeline orchestration
+    src/cli.ts              # scan | task <id> | sources:* | seed | sheet:inspect | eval:score
+    src/scan/runScan.ts     # pipeline orchestration
     src/runTask.ts          # dispatch worker_tasks by type
-    src/importSheet.ts
+    src/import/seedDatabase.ts  # pnpm db:seed: settings + sheet (.xlsx) import
 packages/
   core/                     # PURE: types, normalize, diff, health, filter, digest model, validateExtraction
   adapters/                 # http client, browser pool, detect, registry, proposeConfig, safety, ATS + generic adapters

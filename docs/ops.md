@@ -22,7 +22,7 @@ Never commit secrets. `.gitignore` lists `.env*` (except `.env.example`) and `*-
 ## Database
 - Drizzle Kit: `pnpm db:generate` creates SQL migrations in `packages/db/migrations` (committed); `pnpm db:migrate` applies them (over `DATABASE_URL_SESSION`). Don't use Supabase CLI migrations.
 - Migrations run **in CI on main** (a `migrate` job in `ci.yml`, before Vercel's deploy finishes) or by hand before deploying. Never call `migrate` from app startup.
-- `pnpm db:seed` inserts the `settings` defaults if they're missing.
+- `pnpm db:seed` inserts the `settings` defaults if they're missing; `pnpm db:seed --file data/sheet.xlsx` also imports the Google Sheet export (companies, resources, sources, applications). Idempotent; `--dry-run` rolls back. Runs over `DATABASE_URL_SESSION`.
 
 ## GitHub Actions workflows
 ### `ci.yml`

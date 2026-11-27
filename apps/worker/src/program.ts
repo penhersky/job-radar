@@ -1,6 +1,6 @@
 import { Command, Option } from "commander";
 import { scanCommand, type ScanCliOptions } from "./commands/scan";
-import { importSheetCommand, sheetInspectCommand, type SheetTabOptions } from "./commands/sheet";
+import { seedCommand, sheetInspectCommand, type SheetTabOptions } from "./commands/sheet";
 import { sourcesDetectCommand, sourcesTestCommand } from "./commands/sources";
 import { dbEnv } from "./env";
 
@@ -70,12 +70,12 @@ export function buildProgram(): Command {
 
   tabOptions(
     program
-      .command("import:sheet")
-      .description("One-off, idempotent import of Companies, Resources and Applications from the sheet (.xlsx)")
-      .requiredOption("--file <path>", "path to the .xlsx export (File → Download → Microsoft Excel)")
-      .option("--dry-run", "run the import and roll it back; prints exactly what would change", false),
-  ).action(async (opts: { file: string; dryRun: boolean } & SheetTabOptions) => {
-    process.exitCode = await importSheetCommand(opts);
+      .command("seed")
+      .description("Seed the DB (`pnpm db:seed`): settings defaults, plus Companies/Resources/Applications from the sheet when --file is given. Idempotent.")
+      .option("--file <path>", "the sheet as .xlsx (File → Download → Microsoft Excel)")
+      .option("--dry-run", "run everything and roll it back; prints exactly what would change", false),
+  ).action(async (opts: { file?: string; dryRun: boolean } & SheetTabOptions) => {
+    process.exitCode = await seedCommand(opts);
   });
 
   program

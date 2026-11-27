@@ -8,6 +8,7 @@ import {
   type DbOrTx,
   type UpsertOutcome,
 } from "@job-radar/db";
+import { seedSettings } from "@job-radar/db/seed-settings";
 import { normalizeHeader } from "./fields";
 import { applicationColumns, companyColumns, mapApplicationRow, mapCompanyRow, mapResourceRow, resourceColumns } from "./mapRows";
 import type { SheetTab } from "./readXlsx";
@@ -46,23 +47,38 @@ export function findTab(tabs: readonly SheetTab[], name: string): SheetTab | und
 
 class DryRunRollback extends Error {}
 
+export interface SeedReport {
+  dryRun: boolean;
+  /** Settings keys inserted (only missing ones are). */
+  settings: string[];
+  /** Sheet import report, or null when no file was given. */
+  sheet: ImportReport | null;
+}
+
+const emptyReport = (dryRun: boolean): ImportReport => ({
+  dryRun,
+  companies: counts(),
+  resources: counts(),
+  sources: { ...counts(), manual: 0 },
+  applications: { ...counts(), linkedToCompany: 0 },
+  problems: [],
+  missingTabs: [],
+});
+
 /**
- * One-off, idempotent import: Companies → Resources → sources → Applications, in one transaction.
+ * `pnpm db:seed [--file sheet.xlsx]`: settings defaults (if missing), then — when a workbook is given —
+ * Companies → Resources → sources → Applications. One transaction; idempotent (upserts).
  * `dryRun` runs everything and rolls back, so the report shows exactly what would change.
  */
-export async function importSheet(db: Db, tabs: readonly SheetTab[], names: TabNames, opts: { dryRun: boolean }): Promise<ImportReport> {
-  const report: ImportReport = {
-    dryRun: opts.dryRun,
-    companies: counts(),
-    resources: counts(),
-    sources: { ...counts(), manual: 0 },
-    applications: { ...counts(), linkedToCompany: 0 },
-    problems: [],
-    missingTabs: [],
-  };
+export async function seedDatabase(
+  db: Db,
+  opts: { tabs?: readonly SheetTab[]; names: TabNames; dryRun: boolean },
+): Promise<SeedReport> {
+  const report: SeedReport = { dryRun: opts.dryRun, settings: [], sheet: opts.tabs ? emptyReport(opts.dryRun) : null };
   try {
     await db.transaction(async (tx) => {
-      await importInto(tx, tabs, names, report);
+      report.settings = await seedSettings(tx);
+      if (opts.tabs && report.sheet) await importInto(tx, opts.tabs, opts.names, report.sheet);
       if (opts.dryRun) throw new DryRunRollback();
     });
   } catch (e) {

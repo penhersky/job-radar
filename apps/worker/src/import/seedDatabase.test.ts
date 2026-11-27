@@ -5,7 +5,7 @@ import ExcelJS from "exceljs";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { getSourceRef, schema } from "@job-radar/db";
 import { createTestDb, testDatabaseUrl, type TestDb } from "@job-radar/db/testing";
-import { importSheet } from "./importSheet";
+import { seedDatabase } from "./seedDatabase";
 import { readWorkbook, type SheetTab } from "./readXlsx";
 
 const NAMES = { companies: "Companies", resources: "Resources", applications: "Applications" };
@@ -60,7 +60,7 @@ describe("readWorkbook", () => {
   });
 });
 
-describe.skipIf(!testDatabaseUrl())("importSheet (TEST_DATABASE_URL)", () => {
+describe.skipIf(!testDatabaseUrl())("seedDatabase (TEST_DATABASE_URL)", () => {
   let t: TestDb;
   beforeAll(async () => {
     t = await createTestDb();
@@ -69,14 +69,23 @@ describe.skipIf(!testDatabaseUrl())("importSheet (TEST_DATABASE_URL)", () => {
     await t?.cleanup();
   });
 
+  it("without a file seeds settings only (once)", async () => {
+    const dry = await seedDatabase(t.db, { names: NAMES, dryRun: true });
+    expect(dry).toEqual({ dryRun: true, settings: ["profile", "candidate"], sheet: null });
+    expect(await t.db.select().from(schema.settings)).toHaveLength(0);
+
+    expect((await seedDatabase(t.db, { names: NAMES, dryRun: false })).settings).toEqual(["profile", "candidate"]);
+    expect((await seedDatabase(t.db, { names: NAMES, dryRun: false })).settings).toEqual([]);
+  });
+
   it("dry run reports changes but writes nothing", async () => {
-    const r = await importSheet(t.db, tabs, NAMES, { dryRun: true });
+    const r = (await seedDatabase(t.db, { tabs, names: NAMES, dryRun: true })).sheet!;
     expect(r.companies).toMatchObject({ inserted: 3, skipped: 1 });
     expect(await t.db.select().from(schema.companies)).toHaveLength(0);
   });
 
   it("imports companies, sources, resources and applications", async () => {
-    const r = await importSheet(t.db, tabs, NAMES, { dryRun: false });
+    const r = (await seedDatabase(t.db, { tabs, names: NAMES, dryRun: false })).sheet!;
     expect(r.missingTabs).toEqual([]);
     expect(r.companies).toEqual({ inserted: 3, updated: 0, unchanged: 0, skipped: 1 });
     expect(r.resources).toEqual({ inserted: 1, updated: 0, unchanged: 0, skipped: 0 });
@@ -107,13 +116,13 @@ describe.skipIf(!testDatabaseUrl())("importSheet (TEST_DATABASE_URL)", () => {
   });
 
   it("is idempotent: a second run inserts nothing", async () => {
-    const r = await importSheet(t.db, tabs, NAMES, { dryRun: false });
+    const r = (await seedDatabase(t.db, { tabs, names: NAMES, dryRun: false })).sheet!;
     expect([r.companies.inserted, r.resources.inserted, r.sources.inserted, r.applications.inserted]).toEqual([0, 0, 0, 0]);
     expect([r.companies.updated, r.sources.updated, r.applications.updated]).toEqual([0, 0, 0]);
   });
 
   it("reports missing tabs", async () => {
-    const r = await importSheet(t.db, tabs, { ...NAMES, resources: "Agencies" }, { dryRun: true });
+    const r = (await seedDatabase(t.db, { tabs, names: { ...NAMES, resources: "Agencies" }, dryRun: true })).sheet!;
     expect(r.missingTabs).toEqual(["Agencies"]);
   });
 });
