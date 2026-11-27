@@ -1,0 +1,45 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`renderDigest > renders groups, review and broken sections 1`] = `
+"<b>Job Radar · 27 Nov</b>
+2 new matches · 1 to check · 1 source broken
+
+<b>ElevenLabs</b> · Interst · X-Large
+• <a href="https://jobs.ashbyhq.com/elevenlabs/1">Full-Stack Engineer (Frontend Leaning)</a> — Remote, Europe
+<b>Supabase</b> · Can be · Medium
+• <a href="https://jobs.ashbyhq.com/supabase/2">Software Engineer – AI Tooling</a> — Remote
+
+<b>Check location</b>
+• Railway — <a href="https://jobs.ashbyhq.com/railway/3">Senior Software Engineer</a> — Remote (US)
+
+<b>Needs attention</b>
+• Truckerpath — broken (http 403)
+
+<a href="https://jobradar.example.com/inbox">Open inbox</a> · <a href="https://jobradar.example.com/sources?status=broken">Sources</a>"
+`;
+
+exports[`renderDigest > renders review-only and broken-only digests 1`] = `
+"<b>Job Radar · 27 Nov</b>
+1 to check
+
+<b>Check location</b>
+• Railway — <a href="https://x.com/1">Engineer</a>
+
+<a href="https://jobradar.example.com/inbox">Open inbox</a>"
+`;
+
+exports[`renderDigest > renders review-only and broken-only digests 2`] = `
+"<b>Job Radar · 27 Nov</b>
+1 source broken
+
+<b>Needs attention</b>
+• X — broken
+
+<a href="https://jobradar.example.com/inbox">Open inbox</a> · <a href="https://jobradar.example.com/sources?status=broken">Sources</a>"
+`;
+
+exports[`renderFailure > is short and escaped 1`] = `
+"<b>Job Radar · scan failed</b>
+connect &lt;ECONNREFUSED&gt; xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+<a href="https://github.com/o/r/actions/runs/1">GitHub run</a> · <a href="https://jobradar.example.com/runs">Runs</a>"
+`;
