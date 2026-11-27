@@ -5,11 +5,28 @@ import * as schema from "./schema/index";
 export type Db = PostgresJsDatabase<typeof schema> & { $client: postgres.Sql };
 
 /**
+ * Prisma-style params that Supabase's "ORMs" tab adds (e.g. `?pgbouncer=true`).
+ * postgres.js would forward unknown query params to the server as runtime settings, which fails.
+ */
+const ORM_ONLY_PARAMS = ["pgbouncer", "connection_limit", "pool_timeout", "schema"];
+
+export function sanitizeDatabaseUrl(url: string): string {
+  const parsed = new URL(url);
+  for (const p of ORM_ONLY_PARAMS) parsed.searchParams.delete(p);
+  return parsed.toString();
+}
+
+/**
  * Web (Vercel serverless) → Supabase transaction pooler (port 6543).
  * The transaction pooler can't use prepared statements, so `prepare: false`.
  */
 export function createWebDb(url: string): Db {
-  const client = postgres(url, { prepare: false, max: 3, idle_timeout: 20, connect_timeout: 10 });
+  const client = postgres(sanitizeDatabaseUrl(url), {
+    prepare: false,
+    max: 3,
+    idle_timeout: 20,
+    connect_timeout: 10,
+  });
   return drizzle(client, { schema });
 }
 
@@ -19,7 +36,11 @@ export function createWebDb(url: string): Db {
  * multi-statement transactions behave.
  */
 export function createWorkerDb(url: string, opts: { max?: number } = {}): Db {
-  const client = postgres(url, { max: opts.max ?? 5, idle_timeout: 30, connect_timeout: 15 });
+  const client = postgres(sanitizeDatabaseUrl(url), {
+    max: opts.max ?? 5,
+    idle_timeout: 30,
+    connect_timeout: 15,
+  });
   return drizzle(client, { schema });
 }
 

@@ -20,7 +20,7 @@ Needs: a Supabase project (`DATABASE_URL` transaction pooler, `DATABASE_URL_SESS
 ## Acceptance
 - [x] `pnpm typecheck && pnpm lint && pnpm test` pass from the root, and turbo caching works (the second run shows cache hits).
 - [x] `pnpm dev` shows the shell with the sidebar (verified; without env, `/api/health` returns 503 naming `DATABASE_URL`).
-- [ ] `/api/health` returns `{ok:true}` against Supabase. **Waiting on the Supabase project.**
+- [x] `/api/health` returns `{ok:true}` against Supabase (both poolers verified; the session-level advisory lock works through the session pooler).
 - [x] `pnpm worker scan --help` lists the options; a missing env var produces an error naming it.
 - [x] A lint error appears if `apps/web` imports `playwright`.
 - [x] HTTP client tests: timeout, retry on 503, no retry on 404, per-host serialization.
