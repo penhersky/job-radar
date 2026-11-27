@@ -10,5 +10,6 @@ export * from "./repos/runs";
 export * from "./repos/settings";
 export * from "./repos/applications";
 export * from "./repos/locks";
+export * from "./repos/queries";
 // Node-only helpers live on subpaths so the web bundle never sees them:
 //   @job-radar/db/load-env, @job-radar/db/seed-settings, @job-radar/db/testing

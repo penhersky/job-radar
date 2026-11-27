@@ -26,8 +26,9 @@ Turborepo + pnpm workspaces · Node 22 · TypeScript strict, ESM
 - `packages/core` is pure: no network, no DB, no `process.env`, no `Date.now()` (pass `now`). It must also run in the browser (the Settings "Try it" box).
 - Respect the dependency rules in `architecture.md`. **The web app must never import Playwright or `packages/ai/pageCapture`.**
 - All SQL lives in `packages/db` (repositories). Apps call repository functions.
+- **The web UI never touches the DB directly.** Pages and components use the typed client `apps/web/lib/api/client.ts` → route handlers in `apps/web/app/api/**`. Only `app/api/**` and `lib/server/**` may import `@job-radar/db` (lint-enforced; `import type` is fine). The worker keeps direct DB access.
 - Parse all external data with zod at the boundary. A shape mismatch is a source failure, not a crash.
-- Server actions: `requireUser()` first, validate input with zod, call packages, `revalidatePath`. Keep them thin.
+- Route handlers: wrap with `getRoute` (and its write counterpart from M3): auth guard first, validate query/body with the zod schemas in `lib/api/contracts.ts`, call repositories, return JSON. Keep them thin. No server actions for data.
 - UI: use shadcn/ui components; every page has loading, empty and error states; it must be usable at a 375 px width.
 - Be polite to target sites: ≤ 4 requests in flight overall, 1 per host, a 20 s timeout, 2 retries with backoff (network errors, 429, 5xx), and UA `JobRadar/0.1 (+personal job search)`.
 - Out of scope: LinkedIn scraping, anything behind a login, CAPTCHA solving. Such sources get status `manual`.

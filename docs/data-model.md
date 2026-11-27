@@ -63,7 +63,7 @@ Recruiting agencies and other job sources.
 | last_error | text null | ≤ 500 chars |
 | notes | text null | |
 
-When `companies.career_url` changes (UI edit), the server action updates the main source's `url`, clears `adapter` and `adapter_config`, and sets status `unconfigured`.
+When `companies.career_url` changes (UI edit, `PATCH /api/companies/:id`), the route handler updates the main source's `url`, clears `adapter` and `adapter_config`, and sets status `unconfigured`.
 
 ### jobs
 Only jobs that passed the rule filter (`pass`/`review`) are stored.

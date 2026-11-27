@@ -208,7 +208,7 @@ It **never writes**. Saving is `sourcesRepo.saveConfig(id, adapter, config, "ext
 ### Entry points
 | Where | How | Saves when |
 |---|---|---|
-| UI `/sources/[id]` → **Paste config** | textarea → *Validate & preview* (server action) → preview table + errors → **Save** | the user clicks Save on a passing proposal |
+| UI `/sources/[id]` → **Paste config** | textarea → *Validate & preview* (`POST /api/sources/:id/config?mode=validate`) → preview table + errors → **Save** | the user clicks Save on a passing proposal |
 | `POST /api/sources/{id}/config?mode=validate\|save` | bearer `CONFIG_API_TOKEN`, JSON envelope body | `mode=save` and the proposal passes. Browser configs → `202 { taskId }`: a `test_source` task with `saveOnPass: true` runs in the worker and saves on success |
 | `POST /api/config/batch?mode=validate\|save` | same, batch envelope | per item; response `{ results: [{sourceId, ok, errors, count, taskId?}] }` |
 | `pnpm worker sources:set-config <id> --file cfg.json [--yes]` | local; can test browser configs directly | after the preview, on `y` or `--yes` |

@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { EnvError } from "@job-radar/config";
 import { pingDb } from "@job-radar/db";
-import { getDb } from "@/lib/db";
+import { getDb } from "@/lib/server/db";
 
 export const dynamic = "force-dynamic";
 

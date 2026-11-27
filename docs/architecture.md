@@ -30,6 +30,7 @@
 | D11 | Filters and candidate profile are stored in the DB (`settings`), editable in the UI, seeded from `config/*.example.*` | Tune filters without a deploy |
 | D12 | Configs can be imported from outside (UI paste, `/api/config/*`, CLI) through **one** service, `proposeConfig` (validate → safety check → test run → preview; saves nothing). In-app AI (M6) only produces an envelope for the same service | The user generates configs with an LLM in a separate app today; no duplicated validation later |
 | D13 | Every table has RLS enabled with no policies; the Data API is off for `public` | Supabase exposes `public` over REST; our `postgres` role bypasses RLS, the anon key sees nothing |
+| D15 | The **UI never touches the DB**: pages and components get and change data only through route handlers in `apps/web/app/api/**` (typed client `lib/api/client.ts`, contracts in `lib/api/contracts.ts`). Only `app/api/**` and `lib/server/**` may import `@job-radar/db` (enforced by lint; type-only imports are allowed). The worker is a backend job and keeps direct DB access | One clear data boundary for the UI; every read/write is validated and authorized in one place |
 | D14 | Two DB URLs: `DATABASE_URL` (transaction pooler, `prepare: false`) for web, `DATABASE_URL_SESSION` (session pooler) for worker and migrations | Session-level advisory locks and multi-statement transactions need a stable session; the direct host is IPv6-only and GitHub runners have no IPv6 |
 
 ## System overview
@@ -61,8 +62,8 @@ flowchart LR
   GS -. db:seed --file .-> K
 ```
 - **Cron (daily):** worker `scan` → DB → Telegram digest.
-- **UI "Run scan now", "AI setup", "Repair", "Test (browser)":** the server action inserts a `worker_tasks` row (`queued`) and calls the GitHub API `workflow_dispatch` with `task_id`. The worker runs `task <id>`, streams progress lines into `worker_tasks.log`, and sets `succeeded` or `failed` plus `result`. The UI polls every 3 s while a task is active.
-- **UI "Test source" for non-browser adapters** runs inline in a server action (≤ 15 s) and shows a preview. Nothing is saved until the user clicks "Save".
+- **UI "Run scan now", "AI setup", "Repair", "Test (browser)":** `POST /api/tasks` inserts a `worker_tasks` row (`queued`) and calls the GitHub API `workflow_dispatch` with `task_id`. The worker runs `task <id>`, streams progress lines into `worker_tasks.log`, and sets `succeeded` or `failed` plus `result`. The UI polls every 3 s while a task is active.
+- **UI "Test source" for non-browser adapters** runs inline in a route handler (`POST /api/sources/:id/test`, ≤ 15 s) and shows a preview. Nothing is saved until the user clicks "Save".
 - **Config import** (UI "Paste config", `/api/config/*`, `sources:set-config`): all call `proposeConfig` from `packages/adapters`. Non-browser configs are tested inline; `browser` configs are tested by a `test_source` worker task and saved only if it passes. Details in `adapters.md → External config import`.
 
 ## Monorepo layout
@@ -80,9 +81,11 @@ apps/
     app/(app)/applications
     app/(app)/runs/[id]
     app/(app)/settings
-    lib/actions/*.ts        # server actions (thin: validate → call packages)
-    lib/supabase/{server,client}.ts   # @supabase/ssr clients (auth session only)
-    lib/auth.ts             # requireUser(): session + ALLOWED_EMAILS check
+    app/api/**/route.ts     # THE data boundary: companies, sources, jobs, runs, applications, settings, tasks, config
+    lib/api/contracts.ts    # zod query/body schemas + response types (browser-safe)
+    lib/api/client.ts       # typed fetch client used by the UI
+    lib/server/             # server-only: db.ts (getDb), route.ts (getRoute wrapper), auth.ts (guard)
+    lib/supabase/{server,client}.ts   # @supabase/ssr clients (auth session only, M3)
   worker/                   # Node CLI (tsx in CI)
     src/cli.ts              # scan | task <id> | sources:* | seed | sheet:inspect | eval:score
     src/scan/runScan.ts     # pipeline orchestration
@@ -101,7 +104,7 @@ packages/
 **Dependency rules** (enforce with eslint `no-restricted-imports` or `dependency-cruiser`):
 - `core` → no workspace deps.
 - `adapters` → core, config. `ai` → core, adapters, config. `notify` → core, config. `db` → core, config.
-- `apps/web` → db, core, config, adapters (inline detect/test and `proposeConfig`; never the `@job-radar/adapters/browser` entry point), notify (test message). **Never** `ai/pageCapture` or Playwright.
+- `apps/web` → db (**only** in `app/api/**` and `lib/server/**`; elsewhere type-only), core, config, adapters (inline detect/test and `proposeConfig`, from route handlers; never the `@job-radar/adapters/browser` entry point), notify (test message). **Never** `ai/pageCapture` or Playwright.
 - `apps/worker` → everything.
 - Packages are internal TS packages (`"exports": "./src/index.ts"`); no build step. The web app uses `transpilePackages`.
 

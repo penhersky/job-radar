@@ -8,6 +8,7 @@ Read: `docs/web-ui.md` (Auth, Layout, Inbox, Jobs, Companies, Sources minus the 
 ## Steps
 - [ ] Auth with Supabase Auth: `@supabase/ssr` clients in `lib/supabase/`, `/login`, `app/auth/callback/route.ts` (code exchange + allowlist; sign out disallowed users), middleware/proxy (check the Next.js version), `requireUser()` in `lib/auth.ts`.
 - [ ] Layout: sidebar, top bar with the last-run chip and the **Run scan** button, theme toggle, mobile drawer.
+- [ ] Data layer: TanStack Query provider + hooks over `lib/api/client.ts`; the write routes listed in `web-ui.md → Routes` (triage, notes, companies, sources, tasks, applications), each with a body schema in `lib/api/contracts.ts`, `requireUser()` and route tests against the test DB. (Read routes exist since M1.)
 - [ ] `/inbox` with grouping, filters in search params, the Apply/Later/Skip actions (optimistic, undo toast) and keyboard shortcuts. For now, Apply creates an `applications` row (`status = draft`) and shows a toast linking to it; the drawer editor comes in M5.
 - [ ] `/jobs` table (server-side filtering, sorting, pagination) + the detail side sheet with a notes editor.
 - [ ] `/companies` list, the Add company dialog with **inline detection**, the detail page with editable fields, archive.
@@ -16,12 +17,13 @@ Read: `docs/web-ui.md` (Auth, Layout, Inbox, Jobs, Companies, Sources minus the 
 - [ ] **Paste config** dialog (shared with the detail page's config editor): validate & preview → Save.
 - [ ] **Config API** (bearer `CONFIG_API_TOKEN`, constant-time compare, 503 if unset): `GET /api/config/schema` (zod v4 `z.toJSONSchema` from the registry + examples + guidelines), `GET /api/config/sources`, `POST /api/sources/[id]/config?mode=validate|save`, `POST /api/config/batch`.
 - [ ] `pnpm worker sources:set-config <id> --file cfg.json [--yes]`.
-- [ ] `worker_tasks` repository, the `startTask` server action, `/api/tasks/[id]`, and the `<TaskStatus>` component. `.github/workflows/task.yml` and `pnpm worker task <id>` (implement the `scan`, `detect` and `test_source` task types; `test_source` honours `saveOnPass`).
+- [ ] `worker_tasks` repository, `POST /api/tasks` (startTask), `GET /api/tasks/:id`, and the `<TaskStatus>` component. `.github/workflows/task.yml` and `pnpm worker task <id>` (implement the `scan`, `detect` and `test_source` task types; `test_source` honours `saveOnPass`).
 - [ ] `/runs` list + detail.
 - [ ] Deploy to Vercel. `ci.yml` runs migrations on main.
 
 ## Acceptance
-- [ ] Only allowed emails can sign in (another Google account is signed out with an error); every page and action rejects anonymous access (test one action with no session).
+- [ ] Only allowed emails can sign in (another Google account is signed out with an error); every page and every `/api/*` data route rejects anonymous access with 401 (route test with no session).
+- [ ] No page or component imports `@job-radar/db` (lint passes); all UI data flows through `/api/*`.
 - [ ] Triage 20 jobs with the keyboard alone in under a minute; the state persists after a refresh.
 - [ ] Adding a company with an Ashby career URL detects it and shows a job count within 15 s.
 - [ ] **Run scan** → the task log streams in the UI, the run appears in `/runs`, and new jobs appear in the inbox.

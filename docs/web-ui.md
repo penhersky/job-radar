@@ -1,6 +1,30 @@
 # Web UI (`apps/web`)
 
-Next.js App Router (latest stable), React Server Components for reads, **Server Actions** for writes, Tailwind + shadcn/ui, TanStack Table for data tables, and zod-validated forms (react-hook-form + zodResolver). No client-side data library is needed. Use `router.refresh()` after actions; polling covers worker tasks.
+Next.js App Router (latest stable), Tailwind + shadcn/ui, TanStack Table for data tables, and zod-validated forms (react-hook-form + zodResolver).
+
+## Data access: API routes only (D15)
+- The UI never touches the DB. Pages and components read and write through the route handlers in `app/api/**`, using the typed client `lib/api/client.ts`. Query/body schemas and response types live in `lib/api/contracts.ts` (browser-safe; the handlers validate with the same schemas).
+- Client data layer: **TanStack Query** (from M3) on top of `lib/api/client.ts`: queries keyed by route + query, mutations invalidate the affected keys, optimistic updates via `onMutate` (Inbox triage), polling via `refetchInterval` for worker tasks.
+- Route handlers are thin: `getRoute(querySchema, handler)` from `lib/server/route.ts` = auth guard → zod validation (unknown params → 400) → repository call → JSON (`NotFoundError` → 404, else 500). Writes get the same treatment with a body schema (M3).
+- Only `app/api/**` and `lib/server/**` may import `@job-radar/db` (lint; `import type` is allowed so the UI can share response types). `lib/server/**` imports `server-only`.
+- Until sign-in exists (M3), the guard allows data routes only outside production; a production build answers 401.
+
+### Routes (built so far: reads)
+| Route | Query | Response |
+|---|---|---|
+| `GET /api/companies` | `includeArchived`, `q` | `{ items: CompanyOverview[] }` (source chips, open jobs, applications count) |
+| `GET /api/companies/:id` | — | `{ company, sources, applications, jobs: { open, closed } }` |
+| `GET /api/sources` | `status` (multi), `ownerType`, `companyId` | `{ items: SourceOverview[] }` |
+| `GET /api/sources/:id` | — | `{ source (incl. adapterConfig, notes), history: last 30 run results }` |
+| `GET /api/jobs` | `state` (open\|closed\|all, default open), `triage` (multi), `filter`, `sourceId`, `companyId`, `q`, `minScore`, `applied`, `sort` (firstSeen\|lastSeen\|score\|company), `page`, `pageSize` (≤ 200) | `{ items, total, page, pageSize }` |
+| `GET /api/jobs/:id` | — | the full job (incl. description, score detail) |
+| `GET /api/runs` | `limit` | `{ items: Run[] }` |
+| `GET /api/runs/:id` | — | `{ run, results }` |
+| `GET /api/applications` | `status` (multi), `needFollowUp`, `companyId` | `{ items }` |
+| `GET /api/settings` | — | `{ profile, candidate, updatedAt }` |
+| `GET /api/health` | — | `{ ok, latencyMs }` (public) |
+
+Multi-value params accept repeats or commas (`?triage=new&triage=later`, `?status=ok,broken`). M3 adds the writes: `PATCH /api/jobs/:id` (triage, notes), `POST /api/jobs/triage` (bulk), `POST/PATCH /api/companies`, `PATCH /api/sources/:id`, `POST /api/sources/:id/detect|test`, `POST /api/tasks` + `GET /api/tasks/:id`, `POST /api/applications`; M5: `PATCH /api/applications/:id`, `PUT /api/settings/:key`, CSV exports.
 
 ## Auth (Supabase Auth)
 - Google sign-in through Supabase Auth (`@supabase/ssr`), allowed only for emails in `ALLOWED_EMAILS` (comma-separated, compared lowercase). **Check the current `@supabase/ssr` Next.js guide at implementation time** (cookie handling API, and whether this Next.js version uses `middleware.ts` or `proxy.ts`).
@@ -8,7 +32,7 @@ Next.js App Router (latest stable), React Server Components for reads, **Server 
 - `app/auth/callback/route.ts` → `exchangeCodeForSession(code)` → if the email isn't allowed: `signOut()` and redirect to `/login?error=not-allowed`.
 - `lib/supabase/server.ts` and `client.ts` create the clients; `lib/auth.ts` exports `requireUser()` (`supabase.auth.getUser()`, which revalidates with Supabase; never trust `getSession()` alone on the server) + the allowlist check. It throws/redirects for anonymous or disallowed users.
 - The middleware/proxy refreshes the session cookie and redirects anonymous users to `/login`, for everything except `/login`, `/auth/callback`, `/api/health` and the token-protected `/api/config/*` and `/api/sources/*/config`.
-- Every server action starts with `await requireUser()`. supabase-js is used **only** for auth; data goes through `packages/db`.
+- The API guard (`lib/server/auth.ts`) becomes `requireUser()`: every `app/api/**` handler (except `/api/health` and the token-protected config API) rejects anonymous or disallowed users with 401. supabase-js is used **only** for auth; data goes through `packages/db` inside the route handlers.
 
 ## Layout
 A left sidebar (Inbox · Jobs · Companies · Sources · Applications · Runs · Settings), and a top bar with the **last run status chip** (time, ok/partial/failed, new count) and a **"Run scan"** button. Light and dark themes come from shadcn defaults. Pages must be usable on a phone at 375 px: tables collapse to cards.
@@ -36,7 +60,7 @@ A TanStack table over all jobs. Columns: company, title, location, workplace, sc
 - Actions:
   - **Detect** (inline, static) → shows the proposal → Save
   - **Test**: runs the current config. Inline for `json`/`html`/ATS adapters; `browser` → worker task. Shows a preview table of the first 20 jobs, the count and the validation result.
-  - **Paste config** (M3): a dialog with an adapter select and a JSON textarea that accepts an envelope (`adapters.md → External config import`) or a bare config. *Validate & preview* → server action → `proposeConfig` → schema/safety errors with paths, a validation summary, the count and a preview table of the first 20 jobs → **Save** (`config_origin = external`). For `browser` configs the button reads *Test in worker & save*: it starts a `test_source` task with `saveOnPass: true` and shows `<TaskStatus>`.
+  - **Paste config** (M3): a dialog with an adapter select and a JSON textarea that accepts an envelope (`adapters.md → External config import`) or a bare config. *Validate & preview* → `POST /api/sources/:id/config?mode=validate` → `proposeConfig` → schema/safety errors with paths, a validation summary, the count and a preview table of the first 20 jobs → **Save** (`config_origin = external`). For `browser` configs the button reads *Test in worker & save*: it starts a `test_source` task with `saveOnPass: true` and shows `<TaskStatus>`.
   - **Set up with AI** / **Repair with AI** (M6, deferred) → worker task (`ai_setup` / `ai_repair`). When it finishes, the task result shows the proposed config, preview and validation, with **Approve** (saves with `config_origin = ai`) or **Discard**.
   - **Enable/Disable**, **Mark manual** (with a reason).
 - Board extras: a "Copy for config tool" button on unconfigured/broken cards that copies `{ sourceId, ownerName, url, lastError }` as JSON, to hand to the external config app.
@@ -68,12 +92,12 @@ startTask(type, payload):
   on GitHub error → mark task failed with the error, surface a toast
   return task
 ```
-- `<TaskStatus taskId>` client component: polls a lightweight server action or route `GET /api/tasks/[id]` every 3 s while the status is `queued` or `running`. It shows the status, an elapsed timer, the last 20 log lines (monospace, auto-scroll) and a link to the GitHub run, then calls `router.refresh()` when done.
+- `<TaskStatus taskId>` client component: polls `GET /api/tasks/:id` (TanStack Query `refetchInterval`) every 3 s while the status is `queued` or `running`. It shows the status, an elapsed timer, the last 20 log lines (monospace, auto-scroll) and a link to the GitHub run, then invalidates the affected queries when done.
 - "Run scan" in the top bar = `startTask("scan", {})`. The run chip shows "running…" while active.
 - Expect 20–60 s of GitHub runner startup. Say so in the UI ("Starting worker… usually under a minute").
 
 ## Inline operations (no worker)
-Detection, testing and config import (`proposeConfig`) of `json`, `html` and ATS adapters run inside server actions or the `/api/config/*` route handlers with `export const maxDuration = 30` on the route segment. They use `packages/adapters` (no Playwright import, enforced by the lint rule). Results are returned, never saved, until the user confirms.
+Detection, testing and config import (`proposeConfig`) of `json`, `html` and ATS adapters run inside route handlers (`/api/sources/:id/detect|test`, `/api/config/*`) with `export const maxDuration = 30` on the route segment. They use `packages/adapters` (no Playwright import, enforced by the lint rule). Results are returned, never saved, until the user confirms.
 
 ## UX details
 - Every date is shown in `Europe/Kyiv` as a relative time with the absolute time in a tooltip.
