@@ -1,6 +1,8 @@
-# M5: AI setup and repair (with UI approval), and relevance scoring
+# M6 (deferred): AI setup and repair (with UI approval), and relevance scoring
 
 Goal: the AI covers the long tail of custom career pages and ranks new jobs.
+
+**Deferred.** Until then, configs come from an external LLM app through config import (M3/M4). When this milestone starts: `setup.ts`/`repair.ts` must only build an envelope and call the existing `proposeConfig` (origin `ai`); reuse the Paste-config preview component for the proposal view; make the `LLM_*` env vars required for the worker when `profile.scoring.enabled` or `AUTO_REPAIR` is on.
 
 Needs: an LLM API key and models (`LLM_PROVIDER`, `LLM_API_KEY`, `LLM_SCORE_MODEL`, `LLM_SETUP_MODEL`).
 Read: `docs/ai-setup-repair.md`, `docs/filtering-scoring.md` §2, `docs/web-ui.md → Sources`.

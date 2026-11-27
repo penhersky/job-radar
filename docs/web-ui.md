@@ -2,10 +2,13 @@
 
 Next.js App Router (latest stable), React Server Components for reads, **Server Actions** for writes, Tailwind + shadcn/ui, TanStack Table for data tables, and zod-validated forms (react-hook-form + zodResolver). No client-side data library is needed. Use `router.refresh()` after actions; polling covers worker tasks.
 
-## Auth
-- Google sign-in, allowed only for emails in `ALLOWED_EMAILS` (comma-separated). Everyone else is rejected at sign-in.
-- Library: use the current recommended option for Next.js App Router (Better Auth or Auth.js). **Check its docs at implementation time** and keep auth isolated in `lib/auth.ts` plus a middleware that protects everything except `/login` and `/api/auth/*`.
-- Every server action starts with `await requireUser()`.
+## Auth (Supabase Auth)
+- Google sign-in through Supabase Auth (`@supabase/ssr`), allowed only for emails in `ALLOWED_EMAILS` (comma-separated, compared lowercase). **Check the current `@supabase/ssr` Next.js guide at implementation time** (cookie handling API, and whether this Next.js version uses `middleware.ts` or `proxy.ts`).
+- `/login` → `signInWithOAuth({ provider: "google", options: { redirectTo: APP_URL/auth/callback } })`.
+- `app/auth/callback/route.ts` → `exchangeCodeForSession(code)` → if the email isn't allowed: `signOut()` and redirect to `/login?error=not-allowed`.
+- `lib/supabase/server.ts` and `client.ts` create the clients; `lib/auth.ts` exports `requireUser()` (`supabase.auth.getUser()`, which revalidates with Supabase; never trust `getSession()` alone on the server) + the allowlist check. It throws/redirects for anonymous or disallowed users.
+- The middleware/proxy refreshes the session cookie and redirects anonymous users to `/login`, for everything except `/login`, `/auth/callback`, `/api/health` and the token-protected `/api/config/*` and `/api/sources/*/config`.
+- Every server action starts with `await requireUser()`. supabase-js is used **only** for auth; data goes through `packages/db`.
 
 ## Layout
 A left sidebar (Inbox · Jobs · Companies · Sources · Applications · Runs · Settings), and a top bar with the **last run status chip** (time, ok/partial/failed, new count) and a **"Run scan"** button. Light and dark themes come from shadcn defaults. Pages must be usable on a phone at 375 px: tables collapse to cards.
@@ -24,7 +27,7 @@ A left sidebar (Inbox · Jobs · Companies · Sources · Applications · Runs ·
 A TanStack table over all jobs. Columns: company, title, location, workplace, score, triage, state, first seen, last seen. Filters: state (open/closed/all), triage, score range, company, source, text search on title. Pagination and sorting happen server-side (search params → repo query). Bulk actions: set triage. Row click → a side sheet with details (description text, score detail, history timestamps, links, notes editor).
 
 ### `/companies` and `/companies/[id]`
-- List: name, size, interest, career page host, source status chip(s), open matching jobs count, applications count. Inline-edit interest and size. **Add company** dialog: name, career URL, LinkedIn, size, interest → creates the company and its source → runs **detection inline** (static fetch; ≤ 15 s) → shows the result ("Ashby board `elevenlabs` found, 23 jobs") with Save or "Set up with AI" buttons.
+- List: name, size, interest, career page host, source status chip(s), open matching jobs count, applications count. Inline-edit interest and size. **Add company** dialog: name, career URL, LinkedIn, size, interest → creates the company and its source → runs **detection inline** (static fetch; ≤ 15 s) → shows the result ("Ashby board `elevenlabs` found, 23 jobs") with Save or "Paste config" buttons ("Set up with AI" from M6).
 - Detail page: editable fields (contacts, personal letter as a textarea), sources with status and actions, open jobs, closed jobs (collapsed), applications.
 - Archive (soft delete) instead of delete.
 
@@ -33,9 +36,11 @@ A TanStack table over all jobs. Columns: company, title, location, workplace, sc
 - Actions:
   - **Detect** (inline, static) → shows the proposal → Save
   - **Test**: runs the current config. Inline for `json`/`html`/ATS adapters; `browser` → worker task. Shows a preview table of the first 20 jobs, the count and the validation result.
-  - **Set up with AI** / **Repair with AI** → worker task (`ai_setup` / `ai_repair`). When it finishes, the task result shows the proposed config, preview and validation, with **Approve** (saves with `config_origin = ai`) or **Discard**.
+  - **Paste config** (M3): a dialog with an adapter select and a JSON textarea that accepts an envelope (`adapters.md → External config import`) or a bare config. *Validate & preview* → server action → `proposeConfig` → schema/safety errors with paths, a validation summary, the count and a preview table of the first 20 jobs → **Save** (`config_origin = external`). For `browser` configs the button reads *Test in worker & save*: it starts a `test_source` task with `saveOnPass: true` and shows `<TaskStatus>`.
+  - **Set up with AI** / **Repair with AI** (M6, deferred) → worker task (`ai_setup` / `ai_repair`). When it finishes, the task result shows the proposed config, preview and validation, with **Approve** (saves with `config_origin = ai`) or **Discard**.
   - **Enable/Disable**, **Mark manual** (with a reason).
-- Detail page: a config editor (JSON textarea with zod validation against the adapter's schema and inline errors), a health history sparkline (last 30 `run_source_results`), and recent jobs from this source.
+- Board extras: a "Copy for config tool" button on unconfigured/broken cards that copies `{ sourceId, ownerName, url, lastError }` as JSON, to hand to the external config app.
+- Detail page: a config editor (the same component as Paste config, prefilled with the current config), a health history sparkline (last 30 `run_source_results`), recent jobs from this source, and `config_origin` + `notes` shown next to the adapter badge.
 
 ### `/applications`
 - Two views (tabs): **Table** (all columns, sortable, filters by status, need follow-up, company, date range) and **Board** (kanban by `status`; drag and drop with dnd-kit updates the status; card = company, position, applied date, follow-up flag).
@@ -68,7 +73,7 @@ startTask(type, payload):
 - Expect 20–60 s of GitHub runner startup. Say so in the UI ("Starting worker… usually under a minute").
 
 ## Inline operations (no worker)
-Detection and testing of `json`, `html` and ATS adapters run inside server actions with `export const maxDuration = 30` on the route segment. They use `packages/adapters` (no Playwright import, enforced by the lint rule). Results are returned, never saved, until the user confirms.
+Detection, testing and config import (`proposeConfig`) of `json`, `html` and ATS adapters run inside server actions or the `/api/config/*` route handlers with `export const maxDuration = 30` on the route segment. They use `packages/adapters` (no Playwright import, enforced by the lint rule). Results are returned, never saved, until the user confirms.
 
 ## UX details
 - Every date is shown in `Europe/Kyiv` as a relative time with the absolute time in a tooltip.

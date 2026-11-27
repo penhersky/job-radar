@@ -50,7 +50,7 @@ filters:
     allowCities: ["Lviv", "Kyiv", "Warsaw", "Kraków", "Krakow"]
 
 scoring:
-  enabled: false              # turn on in M5
+  enabled: false              # turn on in M6 (in-app AI, deferred)
   minScoreToNotify: 60
   maxCallsPerRun: 40
 

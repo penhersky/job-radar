@@ -1,4 +1,4 @@
-# M6: Applications pipeline, Settings, exports
+# M5: Applications pipeline, Settings, exports
 
 Goal: replace the sheet's Applications tab completely, and let filters be tuned without code.
 

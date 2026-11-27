@@ -3,24 +3,30 @@
 ## Accounts and one-time setup
 | Service | What | Notes |
 |---|---|---|
-| **Neon** | A Postgres project, then `DATABASE_URL` (pooled) | The free tier is enough. Use the pooled connection string for web and the same for the worker |
+| **Supabase** | A project (pick an EU region, e.g. Frankfurt). Copy two connection strings (Connect → ORMs / connection string): **transaction pooler** (port 6543) → `DATABASE_URL`, **session pooler** (port 5432 on the `pooler.supabase.com` host) → `DATABASE_URL_SESSION`. Copy the project URL and anon (publishable) key → `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Free tier is enough. See "Supabase" below |
 | **Vercel** | Import the repo, set Root Directory = `apps/web` (Vercel detects Turborepo), add env vars | Hobby plan |
-| **Google Cloud** | (1) An OAuth client for sign-in (`AUTH_GOOGLE_ID`/`SECRET`, redirect `APP_URL/api/auth/callback/google`). (2) A service account with the Sheets API, used **only for the one-off import** | Share the sheet with the service account email (Viewer is enough) |
+| **Google Cloud** | (1) An OAuth client for sign-in; its client id/secret go into **Supabase → Authentication → Providers → Google** (not our env). Authorized redirect URI = `https://<project-ref>.supabase.co/auth/v1/callback`. (2) A service account with the Sheets API, used **only for the one-off import** | Share the sheet with the service account email (Viewer is enough) |
 | **GitHub** | A private repo. A fine-grained PAT for the web app's dispatch: this repo only, **Actions: read & write** → `GITHUB_DISPATCH_TOKEN` | Used server-side only |
 | **Telegram** | @BotFather → `/newbot` → token. Message the bot, then open `getUpdates` to read `chat.id` | |
-| **LLM provider** | API key (M5) | |
+| **LLM provider** | API key (M6, deferred) | |
 
 Never commit secrets. `.gitignore` lists `.env*` (except `.env.example`) and `*-key.json`.
 
+## Supabase
+- **Connections.** Web (Vercel, serverless) → `DATABASE_URL` = transaction pooler (`…pooler.supabase.com:6543`); postgres.js needs `prepare: false` there. Worker, `db:migrate`, `db:seed`, `db:studio` → `DATABASE_URL_SESSION` = session pooler (`…pooler.supabase.com:5432`), which keeps one backend session per client, so `pg_try_advisory_lock` and multi-statement transactions behave. Don't use the direct `db.<ref>.supabase.co` host: it's IPv6-only and GitHub-hosted runners have no IPv6.
+- **Security.** Every table has RLS enabled with no policies (`.enableRLS()` in Drizzle), so the anon/authenticated keys can't touch our data. Also: Project Settings → Data API → remove `public` from exposed schemas (or disable the Data API). Our app connects as `postgres`, which bypasses RLS.
+- **Auth.** Authentication → Providers → Google: enable, paste the Google client id/secret. Authentication → URL Configuration: Site URL = `APP_URL`; Redirect URLs = `APP_URL/auth/callback` and `http://localhost:3000/auth/callback`. Optionally disable email sign-ups. The allowlist (`ALLOWED_EMAILS`) is enforced by our app at the callback and in `requireUser()`; users not on it are signed out immediately.
+- **Free tier pause.** Projects pause after ~7 days without activity. The daily cron scan counts as activity. If a project does pause, restore it from the dashboard.
+- **Local dev.** Use the cloud project directly, or a separate free "dev" project. Repository tests use a local docker `postgres:16` (`TEST_DATABASE_URL`).
+
 ## Database
-- Drizzle Kit: `pnpm db:generate` creates SQL migrations in `packages/db/migrations` (committed); `pnpm db:migrate` applies them.
+- Drizzle Kit: `pnpm db:generate` creates SQL migrations in `packages/db/migrations` (committed); `pnpm db:migrate` applies them (over `DATABASE_URL_SESSION`). Don't use Supabase CLI migrations.
 - Migrations run **in CI on main** (a `migrate` job in `ci.yml`, before Vercel's deploy finishes) or by hand before deploying. Never call `migrate` from app startup.
 - `pnpm db:seed` inserts the `settings` defaults if they're missing.
-- Neon branches: optional, a `dev` branch for local work.
 
 ## GitHub Actions workflows
 ### `ci.yml`
-On push and PR: install → `turbo run typecheck lint test`. On push to main: also `pnpm db:migrate` (secret `DATABASE_URL`).
+On push and PR: install → `turbo run typecheck lint test`. On push to main: also `pnpm db:migrate` (secret `DATABASE_URL_SESSION`).
 
 ### `scan.yml`: daily cron
 - `schedule: cron "23 5 * * *"` (07:23 Kyiv in winter, 08:23 in summer) and `workflow_dispatch` (inputs: `source`, `dry_run`, `include_broken`) for runs from GitHub itself.
@@ -34,7 +40,9 @@ On push and PR: install → `turbo run typecheck lint test`. On push to main: al
 - `concurrency: { group: job-radar-task-${{ inputs.task_id }} }`. Scan-type tasks also rely on the Postgres advisory lock.
 - The worker writes `gh_run_url` into the task on start.
 
-Secrets for both: `DATABASE_URL`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`, `LLM_API_KEY`, `APP_URL`. Vars: `LLM_PROVIDER`, `LLM_SCORE_MODEL`, `LLM_SETUP_MODEL`, `AUTO_REPAIR`. `SHEET_ID` and `GOOGLE_SERVICE_ACCOUNT_JSON_B64` are needed only for a local import.
+Secrets for both: `DATABASE_URL_SESSION`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`, `APP_URL`; from M6 also `LLM_API_KEY`. Vars (M6): `LLM_PROVIDER`, `LLM_SCORE_MODEL`, `LLM_SETUP_MODEL`, `AUTO_REPAIR`. `SHEET_ID` and `GOOGLE_SERVICE_ACCOUNT_JSON_B64` are needed only for a local import.
+
+Vercel env: `DATABASE_URL`, `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `ALLOWED_EMAILS`, `CONFIG_API_TOKEN` (a long random string; leave unset to keep the config API off), `GITHUB_DISPATCH_TOKEN`, `GITHUB_REPO`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`, `APP_URL`.
 
 Cost: a daily scan of 2–5 minutes plus a few tasks is roughly 100–250 Actions minutes a month, within the free quota for private repos.
 
@@ -63,10 +71,10 @@ Sending: `POST https://api.telegram.org/bot<TOKEN>/sendMessage` with `{chat_id, 
 ## Manual runs
 | Where | How |
 |---|---|
-| Web UI | Top bar **Run scan**; Sources → Test / AI setup / Repair |
+| Web UI | Top bar **Run scan**; Sources → Test / Paste config (AI setup / Repair in M6) |
 | GitHub | Actions → scan → Run workflow |
 | Terminal | `gh workflow run scan.yml -f source=elevenlabs` |
 | Local | `pnpm worker scan --source elevenlabs --dry-run` |
 
 ## Backups
-Neon keeps point-in-time history (the free tier has a short window). Add a weekly `pg_dump` artifact in GitHub Actions if you want more (backlog).
+The Supabase free tier gives you no backups to restore or download, so a weekly `pg_dump` artifact in GitHub Actions (over `DATABASE_URL_SESSION`) is worth adding soon after M2 (backlog).

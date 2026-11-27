@@ -2,6 +2,8 @@
 
 This is the source of truth for table and column names. Conventions: snake_case columns, `uuid` PKs (`defaultRandom()`) except `sources.id` (a readable slug), `timestamptz` everywhere, and `created_at`/`updated_at` on user-editable tables. Use Postgres enums for small closed sets.
 
+**Supabase / RLS:** all tables live in `public` and every one is declared with `.enableRLS()` and **no policies**. Supabase's Data API (PostgREST, anon/authenticated keys) can therefore read and write nothing; our app connects as the `postgres` role, which bypasses RLS. Also switch the Data API off for `public` in the dashboard. Migrations are Drizzle's only (no `supabase/migrations`).
+
 ## Enums
 ```ts
 adapter_type:   ashby | lever | greenhouse | workable | workday | smartrecruiters | recruitee | rippling | json | html | browser
@@ -11,7 +13,7 @@ workplace:      remote | hybrid | onsite | unknown
 job_state:      open | closed
 filter_result:  pass | review
 triage:         new | apply | later | skip          -- 'new' = untriaged
-config_origin:  detect | ai | manual
+config_origin:  detect | ai | manual | external   -- external = imported via paste / config API / sources:set-config
 run_status:     running | ok | partial | failed
 run_trigger:    cron | ui | manual_gh | local
 task_type:      scan | detect | test_source | ai_setup | ai_repair
@@ -68,7 +70,7 @@ Only jobs that passed the rule filter (`pass`/`review`) are stored.
 | column | type | notes |
 |---|---|---|
 | id | uuid pk | |
-| key | text unique | `${adapter}:${source_id}:${externalId}` or `url:${sha1(normalizedUrl).slice(0,16)}` |
+| key | text unique | `${adapter}:${source_id}:${externalId}` or `url:${sha1(normalizedUrl).slice(0,16)}` (sync sha1 from `@noble/hashes`, because `core` also runs in the browser) |
 | source_id | text fk | |
 | company_id | uuid fk null | the source's company; for agencies null unless matched by name |
 | company_name | text | display name (agencies: hiring company if known, else agency name) |
@@ -131,11 +133,11 @@ The UI → worker bridge.
 |---|---|---|
 | id | uuid pk | |
 | type | task_type | |
-| payload | jsonb | e.g. `{sourceId}`, `{sourceIds?: string[]}` |
+| payload | jsonb | e.g. `{sourceId}`, `{sourceIds?: string[]}`, or for testing an imported browser config `{sourceId, adapter, config, notes?, saveOnPass: true}` |
 | status | task_status default 'queued' | |
 | requested_at, started_at, finished_at | timestamptz | |
 | log | text default '' | append-only progress lines (`[12:03:01] fetching ashby:elevenlabs…`) |
-| result | jsonb null | e.g. an AI setup proposal: `{adapter, config, preview: RawJob[], count, validation}` |
+| result | jsonb null | e.g. a config proposal: `{adapter, config, preview: RawJob[], count, validation}` (from a browser `test_source` of an imported config, or an AI setup in M6) |
 | error | text null | |
 | gh_run_url | text null | set by the worker from `GITHUB_SERVER_URL/GITHUB_REPOSITORY/actions/runs/GITHUB_RUN_ID` |
 
@@ -145,8 +147,8 @@ Stale guard: tasks `queued` for more than 10 minutes, or `running` for more than
 | key text pk · value jsonb · updated_at |
 Keys: `profile` (zod `ProfileSchema`, same shape as `config/profile.example.yaml`) and `candidate` (`{ markdown: string }`). Seeded from the example files by `pnpm db:seed` if they're missing.
 
-### auth tables
-Whatever the chosen auth library needs (e.g. `users`, `sessions`, `accounts`), defined in `packages/db/src/schema/auth.ts`.
+### auth
+None in our schema. Supabase Auth keeps users and sessions in its own `auth` schema; we never query it from `packages/db`. The single allowed user is decided by `ALLOWED_EMAILS` in `apps/web/lib/auth.ts`. The config import API uses one env token (`CONFIG_API_TOKEN`), so there is no token table either.
 
 ---
 

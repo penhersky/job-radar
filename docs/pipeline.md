@@ -49,7 +49,7 @@ Rule-rejected jobs aren't stored, so they're re-evaluated every run. That's chea
 ### 7. Filter (`core/filter.ts`)
 See `filtering-scoring.md`. `reject` → dropped; `pass`/`review` → continue.
 
-### 8. Score (M5, `packages/ai/scorer.ts`)
+### 8. Score (M6, deferred; skipped while `profile.scoring.enabled` is false; `packages/ai/scorer.ts`)
 Eligible: new jobs, plus open jobs with `score IS NULL` and `triage = 'new'` from earlier runs (left over when a cap was hit). Order by interest (`profile.interestOrder`) then recency. At most `scoring.maxCallsPerRun` calls, 2 at a time.
 
 ### 9. Applied matching
