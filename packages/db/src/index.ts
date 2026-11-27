@@ -2,6 +2,7 @@ export { createWebDb, createWorkerDb, closeDb, sanitizeDatabaseUrl, type Db } fr
 export type { DbOrTx } from "./types";
 export { pingDb } from "./repos/health";
 export * as schema from "./schema/index";
+export type { AppStatus, ConfigOrigin, RunStatus, RunTrigger } from "./schema/enums";
 export * from "./repos/companies";
 export * from "./repos/sources";
 export * from "./repos/jobs";

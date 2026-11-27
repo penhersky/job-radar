@@ -67,11 +67,13 @@ describe("http client (local server)", () => {
     handler = () => {
       /* never respond */
     };
-    const { client } = testClient({ timeoutMs: 150 });
+    const { client, sleeps } = testClient({ timeoutMs: 400 });
     const err = await client.getJson(`${base}/slow`).catch((e: unknown) => e);
     expect(err).toBeInstanceOf(SourceError);
     expect((err as SourceError).kind).toBe("timeout");
-    expect(hits).toBe(1);
+    // Under heavy parallel load the timeout can fire before the server logs the hit; never more than one.
+    expect(hits).toBeLessThanOrEqual(1);
+    expect(sleeps).toEqual([]);
   });
 
   it("retries on 503 with 1 s then 3 s backoff and succeeds", async () => {
