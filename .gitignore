@@ -18,6 +18,9 @@ next-env.d.ts
 *-key.json
 service-account*.json
 
+# local data (sheet export etc.)
+data/
+
 # playwright
 test-results/
 playwright-report/

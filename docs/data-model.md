@@ -191,9 +191,10 @@ Plain async functions grouped by entity, shared by web and worker, e.g. `jobsRep
 
 ---
 
-## Sheet import (`apps/worker` → `pnpm worker import:sheet [--dry-run]`)
+## Sheet import (`apps/worker` → `pnpm worker import:sheet --file <sheet.xlsx> [--dry-run]`)
 A one-off, idempotent import (safe to re-run; it upserts). Tab names are options with defaults: `--companies-tab Companies --resources-tab Resources --applications-tab Applications` (verify the real names in M1).
-- **Read** with the Sheets API and a service account. Find headers by normalized name (`lowercase`, strip non-alphanumerics) with aliases, because headers have typos. For URL columns, prefer the cell `hyperlink` over its displayed text.
+- **Input:** the Google Sheet downloaded as Excel (File → Download → Microsoft Excel (.xlsx)), saved locally, e.g. `data/sheet.xlsx` (`data/` is gitignored). Read with `exceljs`; no Google Cloud credentials. `pnpm worker sheet:inspect --file <sheet.xlsx>` prints tab names and headers.
+- Find headers by normalized name (`lowercase`, strip non-alphanumerics) with aliases, because headers have typos. For URL columns, prefer the cell's `hyperlink` over its displayed text. Date cells may be real Excel dates or `dd.MM.yyyy` text; accept both.
 - **Companies** headers seen: `Name`, `Career Page`, `Size`, `Interest Level`, `Linkedin`, `Potential Recruter`, `Technicl Person`, `Count of Applications` (ignored), `Personal Letters`. Upsert by `lower(name)`, then create one `sources` row per company (status `manual` if there's no career URL or it's a LinkedIn URL).
 - **Resources**: headers not yet seen. **VERIFY** in M1 and document them here. Map `Name` plus the first URL-like column; create sources the same way.
 - **Applications** headers seen: `Date`, `Verdict`, `Compnay name`, `Resource`, `Position`, `Job link`, `Staus`, `Need folow up`, `Target salery`, `Contact person`, `Has test task`, `Start Date`, `Prescreening Date`, `HR/Recruter Call Date`, plus interview columns (VERIFY). Dates are `dd.MM.yyyy`. Upsert key: normalized `job_link`, or else `(lower(company_name), lower(position), applied_on)`. Link `company_id` by name. Unmapped columns go to `extra`.

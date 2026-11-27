@@ -52,8 +52,15 @@ export function buildProgram(): Command {
     });
 
   program
+    .command("sheet:inspect")
+    .description("Print the tab names and headers of the downloaded Google Sheet (.xlsx)")
+    .requiredOption("--file <path>", "path to the .xlsx export")
+    .action(notImplemented("M1"));
+
+  program
     .command("import:sheet")
-    .description("One-off, idempotent import of Companies, Resources and Applications from the Google Sheet")
+    .description("One-off, idempotent import of Companies, Resources and Applications from the sheet (.xlsx)")
+    .requiredOption("--file <path>", "path to the .xlsx export (File → Download → Microsoft Excel)")
     .option("--dry-run", "print the report without writing", false)
     .option("--companies-tab <name>", "Companies tab name", "Companies")
     .option("--resources-tab <name>", "Resources tab name", "Resources")

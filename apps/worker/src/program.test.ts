@@ -4,6 +4,7 @@ import { buildProgram, NotImplementedError } from "./program";
 const COMMANDS = [
   "scan",
   "task",
+  "sheet:inspect",
   "import:sheet",
   "sources:detect",
   "sources:test",

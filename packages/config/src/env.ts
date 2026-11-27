@@ -61,11 +61,6 @@ export const LlmEnvSchema = z.object({
   AUTO_REPAIR: boolish,
 });
 
-export const SheetImportEnvSchema = z.object({
-  SHEET_ID: z.string().min(1),
-  GOOGLE_SERVICE_ACCOUNT_JSON_B64: z.string().min(1),
-});
-
 export const LogEnvSchema = z.object({
   LOG_LEVEL: z.enum(["fatal", "error", "warn", "info", "debug", "trace", "silent"]).default("info"),
 });

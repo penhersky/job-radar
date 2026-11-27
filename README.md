@@ -4,9 +4,9 @@ These are the specs for building Job Radar with Claude Code: a daily job-vacancy
 
 ## How to use
 1. Create an empty **private** repo, copy this folder in, and open it with Claude Code.
-2. Create the accounts from `docs/ops.md` (Supabase, Google OAuth and service account, GitHub PAT, Telegram). You can do this gradually; each milestone lists what it needs.
+2. Create the accounts from `docs/ops.md` (Supabase, Google OAuth client, GitHub PAT, Telegram). You can do this gradually; each milestone lists what it needs.
 3. Ask Claude Code: *"Read CLAUDE.md and start tasks/M0-monorepo-scaffold.md."* Then M1, M2, and so on.
-4. After M1, run `pnpm worker import:sheet` once to bring in your Companies, Resources and Applications.
+4. After M1, download the Google Sheet as `.xlsx` to `data/sheet.xlsx` and run `pnpm worker import:sheet --file data/sheet.xlsx` once to bring in your Companies, Resources and Applications.
 
 ## Layout
 ```

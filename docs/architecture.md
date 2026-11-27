@@ -121,7 +121,7 @@ Details are in `pipeline.md`.
 
 ## Configuration
 - `apps/web` env: `DATABASE_URL` (transaction pooler), `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `ALLOWED_EMAILS`, `CONFIG_API_TOKEN`, `GITHUB_DISPATCH_TOKEN`, `GITHUB_REPO`, `TELEGRAM_*` (for the test message only), `APP_URL`. Google OAuth credentials live in the Supabase dashboard, not in our env.
-- `apps/worker` env: `DATABASE_URL_SESSION` (session pooler), `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`, `APP_URL` (links in the digest), and for the import only: `SHEET_ID`, `GOOGLE_SERVICE_ACCOUNT_JSON_B64`. Optional until M6: `LLM_PROVIDER`, `LLM_API_KEY`, `LLM_SCORE_MODEL`, `LLM_SETUP_MODEL`, `AUTO_REPAIR`.
+- `apps/worker` env: `DATABASE_URL_SESSION` (session pooler), `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`, `APP_URL` (links in the digest). The sheet import reads a local `.xlsx` file, so it needs no credentials. Optional until M6: `LLM_PROVIDER`, `LLM_API_KEY`, `LLM_SCORE_MODEL`, `LLM_SETUP_MODEL`, `AUTO_REPAIR`.
 - Each app validates its own env with a zod schema from `packages/config`.
 
 ## Expected scale and cost

@@ -5,7 +5,7 @@
 |---|---|---|
 | **Supabase** | A project (pick an EU region, e.g. Frankfurt). Copy two connection strings (Connect → ORMs / connection string): **transaction pooler** (port 6543) → `DATABASE_URL`, **session pooler** (port 5432 on the `pooler.supabase.com` host) → `DATABASE_URL_SESSION`. Copy the project URL and anon (publishable) key → `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Free tier is enough. See "Supabase" below |
 | **Vercel** | Import the repo, set Root Directory = `apps/web` (Vercel detects Turborepo), add env vars | Hobby plan |
-| **Google Cloud** | (1) An OAuth client for sign-in; its client id/secret go into **Supabase → Authentication → Providers → Google** (not our env). Authorized redirect URI = `https://<project-ref>.supabase.co/auth/v1/callback`. (2) A service account with the Sheets API, used **only for the one-off import** | Share the sheet with the service account email (Viewer is enough) |
+| **Google Cloud** | (1) An OAuth client for sign-in; its client id/secret go into **Supabase → Authentication → Providers → Google** (not our env). Authorized redirect URI = `https://<project-ref>.supabase.co/auth/v1/callback` | The one-off sheet import uses a downloaded `.xlsx`, so no service account is needed |
 | **GitHub** | A private repo. A fine-grained PAT for the web app's dispatch: this repo only, **Actions: read & write** → `GITHUB_DISPATCH_TOKEN` | Used server-side only |
 | **Telegram** | @BotFather → `/newbot` → token. Message the bot, then open `getUpdates` to read `chat.id` | |
 | **LLM provider** | API key (M6, deferred) | |
@@ -40,8 +40,7 @@ On push and PR: install → `turbo run typecheck lint test`. On push to main: al
 - `concurrency: { group: job-radar-task-${{ inputs.task_id }} }`. Scan-type tasks also rely on the Postgres advisory lock.
 - The worker writes `gh_run_url` into the task on start.
 
-Secrets for both: `DATABASE_URL_SESSION`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`, `APP_URL`; from M6 also `LLM_API_KEY`. Vars (M6): `LLM_PROVIDER`, `LLM_SCORE_MODEL`, `LLM_SETUP_MODEL`, `AUTO_REPAIR`. `SHEET_ID` and `GOOGLE_SERVICE_ACCOUNT_JSON_B64` are needed only for a local import.
-
+Secrets for both: `DATABASE_URL_SESSION`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`, `APP_URL`; from M6 also `LLM_API_KEY`. Vars (M6): `LLM_PROVIDER`, `LLM_SCORE_MODEL`, `LLM_SETUP_MODEL`, `AUTO_REPAIR`.
 Vercel env: `DATABASE_URL`, `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `ALLOWED_EMAILS`, `CONFIG_API_TOKEN` (a long random string; leave unset to keep the config API off), `GITHUB_DISPATCH_TOKEN`, `GITHUB_REPO`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`, `APP_URL`.
 
 Cost: a daily scan of 2–5 minutes plus a few tasks is roughly 100–250 Actions minutes a month, within the free quota for private repos.
