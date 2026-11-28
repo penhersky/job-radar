@@ -1,14 +1,14 @@
 import type { Metadata } from "next";
-import { PlaceholderPage } from "@/components/placeholder-page";
+import { PageHeader } from "@/components/page-header";
+import { RunsList } from "@/components/runs/runs-views";
 
 export const metadata: Metadata = { title: "Runs" };
 
 export default function RunsPage() {
   return (
-    <PlaceholderPage
-      href="/runs"
-      description="Scan history and per-source results."
-      milestone="M3"
-    />
+    <>
+      <PageHeader title="Runs" description="Every scan: cron, UI and manual." />
+      <RunsList />
+    </>
   );
 }

@@ -12,6 +12,20 @@ export function isPublicPath(pathname: string): boolean {
  * Always return the response that `setAll` last built, or the refreshed cookies are lost.
  */
 export async function updateSession(request: NextRequest): Promise<NextResponse> {
+  try {
+    return await refresh(request);
+  } catch (e) {
+    // Misconfigured auth (missing/placeholder Supabase env): fail closed, but with a clear message.
+    console.error("[auth] proxy failed", e);
+    if (isPublicPath(request.nextUrl.pathname)) return NextResponse.next({ request });
+    const login = request.nextUrl.clone();
+    login.pathname = "/login";
+    login.search = "?error=auth-config";
+    return NextResponse.redirect(login);
+  }
+}
+
+async function refresh(request: NextRequest): Promise<NextResponse> {
   const { url, key } = supabaseEnv();
   let response = NextResponse.next({ request });
   const supabase = createServerClient(url, key, {

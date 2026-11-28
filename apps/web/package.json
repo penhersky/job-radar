@@ -12,7 +12,6 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@hookform/resolvers": "^7.0.9",
     "@job-radar/adapters": "workspace:*",
     "@job-radar/config": "workspace:*",
     "@job-radar/core": "workspace:*",
@@ -30,7 +29,6 @@
     "radix-ui": "^1.8.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "react-hook-form": "^7.92.0",
     "server-only": "^0.0.1",
     "shadcn": "^4.23.1",
     "sonner": "^2.0.8",
