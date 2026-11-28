@@ -1,6 +1,6 @@
-import { LogOut, Play } from "lucide-react";
+import { LogOut } from "lucide-react";
+import { RunScan } from "@/components/run-scan";
 import { ThemeToggle } from "@/components/theme-toggle";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { SidebarTrigger } from "@/components/ui/sidebar";
@@ -13,13 +13,7 @@ export function TopBar({ email }: { email: string }) {
       <SidebarTrigger className="-ml-1" aria-label="Toggle sidebar" />
       <Separator orientation="vertical" className="mr-1 data-[orientation=vertical]:h-4" />
       <div className="ml-auto flex items-center gap-2">
-        <Badge variant="outline" className="hidden font-normal text-muted-foreground sm:inline-flex">
-          No runs yet
-        </Badge>
-        <Button size="sm" disabled>
-          <Play aria-hidden />
-          Run scan
-        </Button>
+        <RunScan />
         <ThemeToggle />
         <form action="/auth/signout" method="post">
           <Tooltip>
