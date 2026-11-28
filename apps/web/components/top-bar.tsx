@@ -1,12 +1,13 @@
-import { Play } from "lucide-react";
-import { LockButton } from "@/components/passkey-gate";
+import { LogOut, Play } from "lucide-react";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { SidebarTrigger } from "@/components/ui/sidebar";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
-/** Top bar: last-run chip and Run scan (both wired up in M3). */
-export function TopBar() {
+/** Top bar: last-run chip, Run scan, sign out. */
+export function TopBar({ email }: { email: string }) {
   return (
     <header className="sticky top-0 z-10 flex h-14 shrink-0 items-center gap-2 border-b bg-background/95 px-4 backdrop-blur supports-[backdrop-filter]:bg-background/60">
       <SidebarTrigger className="-ml-1" aria-label="Toggle sidebar" />
@@ -15,11 +16,21 @@ export function TopBar() {
         <Badge variant="outline" className="hidden font-normal text-muted-foreground sm:inline-flex">
           No runs yet
         </Badge>
-        <Button size="sm" disabled title="Available in M3">
+        <Button size="sm" disabled>
           <Play aria-hidden />
           Run scan
         </Button>
-        <LockButton />
+        <ThemeToggle />
+        <form action="/auth/signout" method="post">
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button type="submit" size="icon" variant="ghost" aria-label={`Sign out (${email})`}>
+                <LogOut aria-hidden />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent>Sign out {email}</TooltipContent>
+          </Tooltip>
+        </form>
       </div>
     </header>
   );

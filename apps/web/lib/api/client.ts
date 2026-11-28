@@ -1,8 +1,6 @@
 // Typed fetch client for the UI. All UI data access goes through these /api routes.
 import type { z } from "zod";
 import type { ApiResponse, ApplicationsQuery, CompaniesQuery, JobsQuery, RunsQuery, SourcesQuery } from "./contracts";
-import { currentPasskey, notifyPasskeyRejected } from "./passkey";
-import { PASSKEY_HEADER } from "./passkey-header";
 
 export class ApiError extends Error {
   constructor(
@@ -28,32 +26,33 @@ export function toSearch(query: QueryInput = {}): string {
   return s ? `?${s}` : "";
 }
 
-async function get<T>(path: string, query?: QueryInput, init?: RequestInit, passkey = currentPasskey()): Promise<T> {
-  const headers: Record<string, string> = { Accept: "application/json" };
-  if (passkey) headers[PASSKEY_HEADER] = passkey;
-  const res = await fetch(`${path}${toSearch(query)}`, { cache: "no-store", ...init, headers: { ...headers, ...init?.headers } });
-  const body: unknown = await res.json().catch(() => undefined);
-  if (!res.ok) {
-    const message = (body as { error?: string } | undefined)?.error ?? `HTTP ${res.status}`;
-    if (res.status === 401) notifyPasskeyRejected();
-    throw new ApiError(res.status, message, body);
-  }
-  return body as T;
+/** Fired on any 401 (session expired or revoked); the app providers send the user to /login. */
+export const UNAUTHORIZED_EVENT = "job-radar:unauthorized";
+
+function onUnauthorized() {
+  if (typeof window !== "undefined") window.dispatchEvent(new Event(UNAUTHORIZED_EVENT));
 }
 
-/** Ask the server whether `passkey` is accepted (no side effects; doesn't fire the rejected event). */
-export async function checkPasskey(passkey: string | null): Promise<"ok" | "rejected" | "error"> {
-  try {
-    const res = await fetch("/api/auth/check", {
-      cache: "no-store",
-      headers: { Accept: "application/json", ...(passkey ? { [PASSKEY_HEADER]: passkey } : {}) },
-    });
-    if (res.ok) return "ok";
-    return res.status === 401 ? "rejected" : "error";
-  } catch {
-    return "error";
+async function request<T>(method: string, path: string, query?: QueryInput, body?: unknown): Promise<T> {
+  const headers: Record<string, string> = { Accept: "application/json" };
+  if (body !== undefined) headers["Content-Type"] = "application/json";
+  const res = await fetch(`${path}${toSearch(query)}`, {
+    method,
+    cache: "no-store",
+    credentials: "same-origin",
+    headers,
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  const data: unknown = await res.json().catch(() => undefined);
+  if (!res.ok) {
+    const message = (data as { error?: string } | undefined)?.error ?? `HTTP ${res.status}`;
+    if (res.status === 401) onUnauthorized();
+    throw new ApiError(res.status, message, data);
   }
+  return data as T;
 }
+
+const get = <T>(path: string, query?: QueryInput) => request<T>("GET", path, query);
 
 const id = (v: string) => encodeURIComponent(v);
 

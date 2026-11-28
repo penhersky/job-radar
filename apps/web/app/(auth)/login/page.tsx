@@ -1,24 +1,35 @@
 import type { Metadata } from "next";
 import { Radar } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { GoogleSignIn } from "@/components/google-sign-in";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 
 export const metadata: Metadata = { title: "Sign in" };
 
-// Google sign-in via Supabase Auth arrives in M3.
-export default function LoginPage() {
+const ERRORS: Record<string, string> = {
+  "not-allowed": "This Google account isn't allowed to use Job Radar. You've been signed out.",
+  "auth-failed": "Sign-in didn't complete. Please try again.",
+};
+
+export default async function LoginPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
+  const { error } = await searchParams;
+  const message = error ? ERRORS[error] : undefined;
   return (
     <main className="flex min-h-dvh items-center justify-center px-4">
       <Card className="w-full max-w-sm">
         <CardHeader className="items-center text-center">
           <Radar aria-hidden className="mx-auto size-8" />
-          <CardTitle>Job Radar</CardTitle>
+          <CardTitle>
+            <h1>Job Radar</h1>
+          </CardTitle>
           <CardDescription>Sign in with your allowed Google account.</CardDescription>
         </CardHeader>
-        <CardContent>
-          <Button className="w-full" disabled title="Available in M3">
-            Continue with Google
-          </Button>
+        <CardContent className="grid gap-4">
+          {message && (
+            <p role="alert" className="rounded-md border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive">
+              {message}
+            </p>
+          )}
+          <GoogleSignIn />
         </CardContent>
       </Card>
     </main>

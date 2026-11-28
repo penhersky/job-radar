@@ -41,7 +41,7 @@ const json = (body: unknown, status = 200) => NextResponse.json(body, { status, 
 
 export function getRoute<S extends z.ZodType>(querySchema: S, handler: (args: HandlerArgs<z.infer<S>>) => Promise<unknown>) {
   return async (req: Request, ctx: RouteContext): Promise<Response> => {
-    const auth = authorizeApiRequest(req);
+    const auth = await authorizeApiRequest();
     if (!auth.ok) return json({ error: auth.error }, auth.status);
 
     const parsed = querySchema.safeParse(searchParamsToObject(new URL(req.url).searchParams));

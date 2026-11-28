@@ -4,7 +4,6 @@ import { seedSettings } from "@job-radar/db/seed-settings";
 import { createTestDb, testDatabaseUrl, type TestDb } from "@job-radar/db/testing";
 import { searchParamsToObject } from "@/lib/server/route";
 import { GET as getApplications } from "./applications/route";
-import { GET as checkAuth } from "./auth/check/route";
 import { GET as getCompanies } from "./companies/route";
 import { GET as getCompany } from "./companies/[id]/route";
 import { GET as getJobs } from "./jobs/route";
@@ -14,6 +13,11 @@ import { GET as getRun } from "./runs/[id]/route";
 import { GET as getSettings } from "./settings/route";
 import { GET as getSources } from "./sources/route";
 import { GET as getSource } from "./sources/[id]/route";
+
+// Auth: a fake Supabase session (the real allowlist check still runs).
+const session = vi.hoisted(() => ({ email: "me@example.com" as string | null }));
+vi.mock("@/lib/supabase/server", () => ({ getSessionEmail: async () => session.email }));
+process.env.ALLOWED_EMAILS = "me@example.com";
 
 type Handler = (req: Request, ctx: { params: Promise<Record<string, string>> }) => Promise<Response>;
 
@@ -135,31 +139,30 @@ describe.skipIf(!testDatabaseUrl())("data API routes (TEST_DATABASE_URL)", () =>
     expect(r.body).toMatchObject({ profile: { fetch: { concurrency: 4 } }, candidate: { markdown: expect.any(String) } });
   });
 
-  it("returns 401 in production when no APP_PASSKEY is configured", async () => {
-    vi.stubEnv("NODE_ENV", "production");
-    vi.stubEnv("APP_PASSKEY", "");
+  it("every data route answers 401 without a session, or for a disallowed account", async () => {
+    const routes: [Handler, string, Record<string, string>][] = [
+      [getCompanies, "/api/companies", {}],
+      [getCompany, `/api/companies/${companyId}`, { id: companyId }],
+      [getSources, "/api/sources", {}],
+      [getSource, "/api/sources/acme", { id: "acme" }],
+      [getJobs, "/api/jobs", {}],
+      [getJob, `/api/jobs/${jobId}`, { id: jobId }],
+      [getRuns, "/api/runs", {}],
+      [getRun, `/api/runs/${runId}`, { id: runId }],
+      [getApplications, "/api/applications", {}],
+      [getSettings, "/api/settings", {}],
+    ];
     try {
-      const r = await call(getJobs, "/api/jobs");
-      expect(r.status).toBe(401);
+      for (const email of [null, "intruder@example.com"]) {
+        session.email = email;
+        for (const [handler, path, params] of routes) {
+          const res = await handler(new Request(`http://localhost${path}`), { params: Promise.resolve(params) });
+          expect(res.status, `${path} as ${email}`).toBe(401);
+          expect(res.headers.get("cache-control")).toContain("no-store");
+        }
+      }
     } finally {
-      vi.unstubAllEnvs();
-    }
-  });
-
-  it("with APP_PASSKEY: data routes need the header; /api/auth/check reports it", async () => {
-    vi.stubEnv("APP_PASSKEY", "correct-horse-battery-staple");
-    try {
-      const withKey = (path: string, key?: string) => new Request(`http://localhost${path}`, { headers: key ? { "x-app-passkey": key } : {} });
-      const ctx = { params: Promise.resolve({}) };
-      const noKey = await getJobs(withKey("/api/jobs"), ctx);
-      expect(noKey.status).toBe(401);
-      expect(noKey.headers.get("cache-control")).toContain("no-store");
-      expect((await getJobs(withKey("/api/jobs", "nope"), ctx)).status).toBe(401);
-      expect((await getJobs(withKey("/api/jobs", "correct-horse-battery-staple"), ctx)).status).toBe(200);
-      expect((await checkAuth(withKey("/api/auth/check", "correct-horse-battery-staple"), ctx)).status).toBe(200);
-      expect((await checkAuth(withKey("/api/auth/check", "nope"), ctx)).status).toBe(401);
-    } finally {
-      vi.unstubAllEnvs();
+      session.email = "me@example.com";
     }
   });
 });

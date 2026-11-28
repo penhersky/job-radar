@@ -42,11 +42,6 @@ export const GithubDispatchEnvSchema = z.object({
   GITHUB_REPO: z.string().regex(/^[\w.-]+\/[\w.-]+$/, "must look like owner/repo"),
 });
 
-/** Interim auth until Supabase Auth (M3): shared passkey for the web app's /api routes. */
-export const AppPasskeyEnvSchema = z.object({
-  APP_PASSKEY: z.string().min(16, "must be at least 16 characters").optional().or(z.literal("").transform(() => undefined)),
-});
-
 /** Empty/unset → the config import API is disabled (503). */
 export const ConfigApiEnvSchema = z.object({
   CONFIG_API_TOKEN: z.string().min(32, "must be at least 32 characters").optional().or(z.literal("").transform(() => undefined)),
@@ -76,7 +71,6 @@ export const WebEnvSchema = WebDbEnvSchema.extend(SupabaseAuthEnvSchema.shape)
   .extend(AppUrlEnvSchema.shape)
   .extend(GithubDispatchEnvSchema.shape)
   .extend(ConfigApiEnvSchema.shape)
-  .extend(AppPasskeyEnvSchema.shape)
   .extend(TelegramEnvSchema.partial().shape);
 
 export const WorkerEnvSchema = WorkerDbEnvSchema.extend(TelegramEnvSchema.shape)

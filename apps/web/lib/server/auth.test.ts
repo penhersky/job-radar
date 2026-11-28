@@ -1,39 +1,50 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { PASSKEY_HEADER } from "@/lib/api/passkey-header";
-import { authorizeApiRequest, passkeyMatches } from "./auth";
 
-const req = (key?: string) => new Request("http://localhost/api/jobs", { headers: key === undefined ? {} : { [PASSKEY_HEADER]: key } });
+const session = vi.hoisted(() => ({ email: null as string | null }));
+vi.mock("@/lib/supabase/server", () => ({ getSessionEmail: async () => session.email }));
 
-afterEach(() => vi.unstubAllEnvs());
+const { authorizeApiRequest, authorizeConfigRequest, secretMatches } = await import("./auth");
+
+const req = (headers: Record<string, string> = {}) => new Request("http://localhost/api/jobs", { headers });
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+  session.email = null;
+});
 
 describe("authorizeApiRequest", () => {
-  it("with APP_PASSKEY set: requires the exact passkey header", () => {
-    vi.stubEnv("APP_PASSKEY", "correct-horse-battery-staple");
-    expect(authorizeApiRequest(req())).toEqual({ ok: false, status: 401, error: "passkey required" });
-    expect(authorizeApiRequest(req("wrong"))).toEqual({ ok: false, status: 401, error: "invalid passkey" });
-    expect(authorizeApiRequest(req("correct-horse-battery-staple"))).toEqual({ ok: true });
-    expect(authorizeApiRequest(req("  correct-horse-battery-staple "))).toEqual({ ok: true });
-  });
-
-  it("with APP_PASSKEY set: also enforced in production", () => {
-    vi.stubEnv("NODE_ENV", "production");
-    vi.stubEnv("APP_PASSKEY", "correct-horse-battery-staple");
-    expect(authorizeApiRequest(req("correct-horse-battery-staple"))).toEqual({ ok: true });
-    expect(authorizeApiRequest(req()).ok).toBe(false);
-  });
-
-  it("without APP_PASSKEY: open outside production, closed in production", () => {
-    vi.stubEnv("APP_PASSKEY", "");
-    expect(authorizeApiRequest(req())).toEqual({ ok: true });
-    vi.stubEnv("NODE_ENV", "production");
-    expect(authorizeApiRequest(req())).toMatchObject({ ok: false, status: 401 });
+  it("rejects anonymous and disallowed users, accepts allowed ones", async () => {
+    vi.stubEnv("ALLOWED_EMAILS", "me@example.com");
+    expect(await authorizeApiRequest()).toEqual({ ok: false, status: 401, error: "not signed in" });
+    session.email = "intruder@example.com";
+    expect(await authorizeApiRequest()).toEqual({ ok: false, status: 401, error: "account not allowed" });
+    session.email = "Me@Example.com";
+    expect(await authorizeApiRequest()).toEqual({ ok: true, email: "Me@Example.com" });
   });
 });
 
-describe("passkeyMatches", () => {
+describe("authorizeConfigRequest", () => {
+  it("bearer token: 503 when unset, 401 when wrong, ok when right", async () => {
+    vi.stubEnv("CONFIG_API_TOKEN", "");
+    expect(await authorizeConfigRequest(req({ authorization: "Bearer x" }))).toMatchObject({ ok: false, status: 503 });
+    vi.stubEnv("CONFIG_API_TOKEN", "t".repeat(40));
+    expect(await authorizeConfigRequest(req({ authorization: "Bearer nope" }))).toMatchObject({ ok: false, status: 401 });
+    expect(await authorizeConfigRequest(req({ authorization: "Basic abc" }))).toMatchObject({ ok: false, status: 401 });
+    expect(await authorizeConfigRequest(req({ authorization: `Bearer ${"t".repeat(40)}` }))).toEqual({ ok: true, email: null });
+  });
+
+  it("no Authorization header: falls back to the session", async () => {
+    vi.stubEnv("ALLOWED_EMAILS", "me@example.com");
+    expect(await authorizeConfigRequest(req())).toMatchObject({ ok: false, status: 401 });
+    session.email = "me@example.com";
+    expect(await authorizeConfigRequest(req())).toMatchObject({ ok: true });
+  });
+});
+
+describe("secretMatches", () => {
   it("compares exactly, for any lengths", () => {
-    expect(passkeyMatches("abc", "abc")).toBe(true);
-    expect(passkeyMatches("abc", "abcd")).toBe(false);
-    expect(passkeyMatches("", "abc")).toBe(false);
+    expect(secretMatches("abc", "abc")).toBe(true);
+    expect(secretMatches("abc", "abcd")).toBe(false);
+    expect(secretMatches("", "abc")).toBe(false);
   });
 });
