@@ -204,3 +204,25 @@ export async function updateSourceHealth(db: DbOrTx, u: SourceHealthUpdate, now:
     })
     .where(eq(sources.id, u.id));
 }
+
+export interface SourcePatch {
+  enabled?: boolean;
+  /** `manual` = nothing to scan automatically (with a reason in notes); `unconfigured` undoes it. */
+  status?: Extract<SourceStatus, "manual" | "unconfigured">;
+  notes?: string | null;
+}
+
+/** Enable/disable, mark manual, notes (Sources page). Returns false when the source doesn't exist. */
+export async function updateSource(db: DbOrTx, id: string, patch: SourcePatch): Promise<boolean> {
+  const set = {
+    ...(patch.enabled !== undefined ? { enabled: patch.enabled } : {}),
+    ...(patch.status !== undefined ? { status: patch.status, consecutiveFailures: 0, lastError: null } : {}),
+    ...(patch.notes !== undefined ? { notes: patch.notes?.slice(0, 500) ?? null } : {}),
+  };
+  if (Object.keys(set).length === 0) {
+    const [row] = await db.select({ id: sources.id }).from(sources).where(eq(sources.id, id));
+    return !!row;
+  }
+  const rows = await db.update(sources).set(set).where(eq(sources.id, id)).returning({ id: sources.id });
+  return rows.length > 0;
+}

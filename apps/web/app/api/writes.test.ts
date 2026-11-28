@@ -1,0 +1,222 @@
+/* eslint-disable @typescript-eslint/no-explicit-any -- JSON bodies are checked by the assertions */
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { ensureOwnerSource, insertNewJobs, schema, upsertCompanyByName, type Db } from "@job-radar/db";
+import { seedSettings } from "@job-radar/db/seed-settings";
+import { createTestDb, testDatabaseUrl, type TestDb } from "@job-radar/db/testing";
+import { DELETE as undoApplication } from "./applications/[id]/route";
+import { POST as createApplication } from "./applications/route";
+import { POST as configBatch } from "./config/batch/route";
+import { GET as configSchema } from "./config/schema/route";
+import { GET as configSources } from "./config/sources/route";
+import { PATCH as patchCompany } from "./companies/[id]/route";
+import { POST as createCompany } from "./companies/route";
+import { PATCH as patchJob } from "./jobs/[id]/route";
+import { POST as bulkTriage } from "./jobs/triage/route";
+import { POST as postConfig } from "./sources/[id]/config/route";
+import { POST as detect } from "./sources/[id]/detect/route";
+import { PATCH as patchSource } from "./sources/[id]/route";
+import { POST as testSource } from "./sources/[id]/test/route";
+import { GET as getTask } from "./tasks/[id]/route";
+import { GET as listTasks, POST as startTask } from "./tasks/route";
+
+const session = vi.hoisted(() => ({ email: "me@example.com" as string | null }));
+vi.mock("@/lib/supabase/server", () => ({ getSessionEmail: async () => session.email }));
+process.env.ALLOWED_EMAILS = "me@example.com";
+
+const ASHBY = readFileSync(fileURLToPath(new URL("../../../../packages/adapters/test/fixtures/ashby/elevenlabs.json", import.meta.url)), "utf8");
+const TOKEN = "t".repeat(40);
+
+type Handler = (req: Request, ctx: { params: Promise<Record<string, string>> }) => Promise<Response>;
+async function call(handler: Handler, method: string, path: string, opts: { params?: Record<string, string>; body?: unknown; headers?: Record<string, string> } = {}) {
+  const headers: Record<string, string> = { ...opts.headers };
+  if (opts.body !== undefined) headers["content-type"] = "application/json";
+  const req = new Request(`http://localhost${path}`, {
+    method,
+    headers,
+    body: opts.body === undefined ? undefined : typeof opts.body === "string" ? opts.body : JSON.stringify(opts.body),
+  });
+  const res = await handler(req, { params: Promise.resolve(opts.params ?? {}) });
+  return { status: res.status, body: (await res.json()) as Record<string, any> };
+}
+
+/** Network stand-in: the Ashby board API answers with the recorded fixture; GitHub dispatch answers 204. */
+const github = vi.hoisted(() => ({ calls: [] as { url: string; body: unknown }[], status: 204 }));
+function fakeFetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
+  const url = String(input instanceof Request ? input.url : input);
+  if (url.startsWith("https://api.ashbyhq.com/posting-api/job-board/elevenlabs")) {
+    return Promise.resolve(new Response(ASHBY, { status: 200, headers: { "content-type": "application/json" } }));
+  }
+  if (url.startsWith("https://api.github.com/")) {
+    github.calls.push({ url, body: JSON.parse(String(init?.body)) });
+    return Promise.resolve(new Response(github.status === 204 ? null : JSON.stringify({ message: "Bad credentials" }), { status: github.status }));
+  }
+  return Promise.resolve(new Response("not found", { status: 404 }));
+}
+
+describe.skipIf(!testDatabaseUrl())("write + inline + config API routes (TEST_DATABASE_URL)", () => {
+  let t: TestDb;
+  let jobIds: string[] = [];
+  let companyId: string;
+
+  beforeAll(async () => {
+    t = await createTestDb();
+    process.env.DATABASE_URL = t.url;
+    const db: Db = t.db;
+    await seedSettings(db);
+    companyId = (await upsertCompanyByName(db, { name: "ElevenLabs", careerUrl: "https://jobs.ashbyhq.com/elevenlabs" })).id;
+    await ensureOwnerSource(db, { ownerType: "company", ownerId: companyId, ownerName: "ElevenLabs", url: "https://jobs.ashbyhq.com/elevenlabs", status: "unconfigured" });
+    const job = (key: string) => ({
+      job: { key, sourceId: "elevenlabs", title: `Engineer ${key}`, url: `https://jobs.ashbyhq.com/elevenlabs/${key}`, companyName: "ElevenLabs", workplace: "remote" as const },
+      companyId,
+      filter: "pass" as const,
+      filterReason: "remote",
+    });
+    await insertNewJobs(db, ["1", "2", "3"].map(job), new Date("2026-11-27T05:23:00Z"));
+    jobIds = (await db.select({ id: schema.jobs.id }).from(schema.jobs)).map((r) => r.id);
+    vi.stubGlobal("fetch", vi.fn(fakeFetch));
+  }, 60_000);
+
+  afterEach(() => {
+    session.email = "me@example.com";
+    vi.unstubAllEnvs();
+  });
+
+  afterAll(async () => {
+    vi.unstubAllGlobals();
+    const g = globalThis as unknown as { jobRadarDb?: Db };
+    await g.jobRadarDb?.$client.end({ timeout: 5 });
+    g.jobRadarDb = undefined;
+    await t?.cleanup();
+  });
+
+  it("PATCH /api/jobs/:id: triage + notes; 400 on a bad body; 404 for unknown", async () => {
+    const ok = await call(patchJob, "PATCH", `/api/jobs/${jobIds[0]}`, { params: { id: jobIds[0]! }, body: { triage: "later", notes: "visa?" } });
+    expect(ok).toEqual({ status: 200, body: { ok: true } });
+    const row = (await t.db.select().from(schema.jobs)).find((r) => r.id === jobIds[0]!);
+    expect(row).toMatchObject({ triage: "later", notes: "visa?" });
+    expect((await call(patchJob, "PATCH", "/api/jobs/x", { params: { id: jobIds[0]! }, body: { triage: "maybe" } })).status).toBe(400);
+    expect((await call(patchJob, "PATCH", "/api/jobs/x", { params: { id: jobIds[0]! }, body: {} })).status).toBe(400);
+    expect((await call(patchJob, "PATCH", "/api/jobs/x", { params: { id: jobIds[0]! }, body: "{oops" })).body.error).toBe("invalid JSON body");
+    expect((await call(patchJob, "PATCH", "/api/jobs/x", { params: { id: "00000000-0000-4000-8000-000000000000" }, body: { triage: "skip" } })).status).toBe(404);
+  });
+
+  it("POST /api/jobs/triage sets many at once", async () => {
+    expect(await call(bulkTriage, "POST", "/api/jobs/triage", { body: { ids: jobIds, triage: "new" } })).toEqual({ status: 200, body: { updated: 3 } });
+  });
+
+  it("Apply → 201 draft application; again → 409; undo → back in the inbox", async () => {
+    const created = await call(createApplication, "POST", "/api/applications", { body: { jobId: jobIds[1] } });
+    expect(created.status).toBe(201);
+    expect((await call(createApplication, "POST", "/api/applications", { body: { jobId: jobIds[1] } })).status).toBe(409);
+    const undo = await call(undoApplication, "DELETE", `/api/applications/${created.body.id}`, { params: { id: created.body.id } });
+    expect(undo).toEqual({ status: 200, body: { jobId: jobIds[1] } });
+    const job = (await t.db.select().from(schema.jobs)).find((r) => r.id === jobIds[1]!);
+    expect(job).toMatchObject({ triage: "new", applied: false });
+  });
+
+  it("companies: create (201, with source), duplicate (409), patch, bad URL (400)", async () => {
+    const created = await call(createCompany, "POST", "/api/companies", { body: { name: "Railway", careerUrl: "https://railway.com/careers", interest: "Can be" } });
+    expect(created).toMatchObject({ status: 201, body: { sourceId: "railway" } });
+    expect((await call(createCompany, "POST", "/api/companies", { body: { name: "railway" } })).status).toBe(409);
+    expect((await call(createCompany, "POST", "/api/companies", { body: { name: "X", careerUrl: "javascript:alert(1)" } })).status).toBe(400);
+    const patched = await call(patchCompany, "PATCH", "/x", { params: { id: created.body.id }, body: { size: "Medium (40-100)", archived: true } });
+    expect(patched.status).toBe(200);
+  });
+
+  it("PATCH /api/sources/:id marks manual with a reason", async () => {
+    expect((await call(patchSource, "PATCH", "/x", { params: { id: "railway" }, body: { status: "manual", notes: "Notion page" } })).status).toBe(200);
+    expect((await call(patchSource, "PATCH", "/x", { params: { id: "nope" }, body: { enabled: false } })).status).toBe(404);
+  });
+
+  it("detect: validate proposes the Ashby board with a job count; save stores it as detect", async () => {
+    const validate = await call(detect, "POST", "/api/sources/elevenlabs/detect", { params: { id: "elevenlabs" } });
+    expect(validate.body).toMatchObject({ detection: { adapter: "ashby", config: { board: "elevenlabs" } }, verified: true, saved: false });
+    expect(validate.body.jobCount).toBeGreaterThan(0);
+    const save = await call(detect, "POST", "/api/sources/elevenlabs/detect?mode=save", { params: { id: "elevenlabs" } });
+    expect(save.body.saved).toBe(true);
+    const src = (await t.db.select().from(schema.sources)).find((r) => r.id === "elevenlabs");
+    expect(src).toMatchObject({ adapter: "ashby", configOrigin: "detect", status: "ok" });
+  });
+
+  it("test: runs the current config and previews with filter results", async () => {
+    const r = await call(testSource, "POST", "/x", { params: { id: "elevenlabs" } });
+    expect(r.body).toMatchObject({ ok: true, adapter: "ashby" });
+    expect(r.body.preview.length).toBeGreaterThan(0);
+    expect(r.body.preview[0]).toHaveProperty("filter");
+    expect(r.body.matching.pass + r.body.matching.review + r.body.matching.reject).toBe(r.body.count);
+    expect((await call(testSource, "POST", "/x", { params: { id: "railway" } })).status).toBe(400);
+  });
+
+  it("config API auth: no session and no token → 401; token unset → 503; wrong token → 401", async () => {
+    session.email = null;
+    const env = { version: 1, adapter: "ashby", config: { board: "elevenlabs" } };
+    expect((await call(postConfig, "POST", "/x", { params: { id: "elevenlabs" }, body: env })).status).toBe(401);
+    vi.stubEnv("CONFIG_API_TOKEN", "");
+    expect((await call(postConfig, "POST", "/x", { params: { id: "elevenlabs" }, body: env, headers: { authorization: `Bearer ${TOKEN}` } })).status).toBe(503);
+    vi.stubEnv("CONFIG_API_TOKEN", TOKEN);
+    expect((await call(postConfig, "POST", "/x", { params: { id: "elevenlabs" }, body: env, headers: { authorization: "Bearer nope" } })).status).toBe(401);
+    expect((await call(configSchema, "GET", "/api/config/schema")).status).toBe(401);
+  });
+
+  it("config API with the token: validate previews, a foreign host is rejected, save stores external + notes", async () => {
+    session.email = null;
+    vi.stubEnv("CONFIG_API_TOKEN", TOKEN);
+    const auth = { authorization: `Bearer ${TOKEN}` };
+    const v = await call(postConfig, "POST", "/x?mode=validate", { params: { id: "elevenlabs" }, body: { version: 1, adapter: "ashby", config: { board: "elevenlabs" } }, headers: auth });
+    expect(v).toMatchObject({ status: 200, body: { ok: true, saved: false } });
+    expect(v.body.preview.length).toBeGreaterThan(0);
+
+    const foreign = await call(postConfig, "POST", "/x", { params: { id: "elevenlabs" }, body: { version: 1, adapter: "html", config: { url: "https://evil.example.org/jobs" } }, headers: auth });
+    expect(foreign.body.ok).toBe(false);
+    expect(foreign.body.errors[0].message).toMatch(/evil\.example\.org.*not on the source's domain/);
+
+    const bad = await call(postConfig, "POST", "/x", { params: { id: "elevenlabs" }, body: { version: 1, adapter: "ashby", config: {} }, headers: auth });
+    expect(bad.body).toMatchObject({ ok: false, errors: [{ path: "board" }] });
+
+    const s = await call(postConfig, "POST", "/x?mode=save", { params: { id: "elevenlabs" }, body: { version: 1, adapter: "ashby", config: { board: "elevenlabs" }, notes: "from my tool" }, headers: auth });
+    expect(s.body).toMatchObject({ ok: true, saved: true });
+    const src = (await t.db.select().from(schema.sources)).find((r) => r.id === "elevenlabs");
+    expect(src).toMatchObject({ configOrigin: "external", notes: "from my tool" });
+
+    const batch = await call(configBatch, "POST", "/x?mode=validate", {
+      body: { version: 1, items: [{ sourceId: "elevenlabs", adapter: "ashby", config: { board: "elevenlabs" } }, { sourceId: "ghost", adapter: "ashby", config: { board: "x" } }] },
+      headers: auth,
+    });
+    expect(batch.body.results).toMatchObject([{ sourceId: "elevenlabs", ok: true }, { sourceId: "ghost", ok: false, errors: [{ message: "unknown source" }] }]);
+
+    const sources = await call(configSources, "GET", "/api/config/sources?status=manual", { headers: auth });
+    expect(sources.body).toEqual([expect.objectContaining({ id: "railway", status: "manual" })]);
+  });
+
+  it("GET /api/config/schema returns JSON Schemas for the envelope and every adapter", async () => {
+    const r = await call(configSchema, "GET", "/api/config/schema");
+    expect(r.status).toBe(200);
+    expect(r.body.envelope).toMatchObject({ type: "object", required: expect.arrayContaining(["version", "adapter", "config"]) });
+    expect(Object.keys(r.body.adapters)).toEqual(expect.arrayContaining(["ashby", "lever", "greenhouse"]));
+    expect(r.body.adapters.ashby).toMatchObject({ type: "object", properties: { board: { type: "string" } } });
+    expect(r.body.guidelines).toContain("stable selectors");
+  });
+
+  it("tasks: start dispatches the workflow; duplicates return the running task; a GitHub error fails it", async () => {
+    vi.stubEnv("GITHUB_DISPATCH_TOKEN", "ghp_test");
+    vi.stubEnv("GITHUB_REPO", "me/job-radar");
+    github.status = 204;
+    const first = await call(startTask, "POST", "/api/tasks", { body: { type: "scan" } });
+    expect(first).toMatchObject({ status: 201, body: { created: true, task: { type: "scan", status: "queued" } } });
+    expect(github.calls.at(-1)).toEqual({
+      url: "https://api.github.com/repos/me/job-radar/actions/workflows/task.yml/dispatches",
+      body: { ref: "main", inputs: { task_id: first.body.task.id } },
+    });
+    const dup = await call(startTask, "POST", "/api/tasks", { body: { type: "scan", payload: {} } });
+    expect(dup).toMatchObject({ status: 200, body: { created: false, task: { id: first.body.task.id } } });
+    expect((await call(listTasks, "GET", "/api/tasks?type=scan")).body.items).toHaveLength(1);
+    expect((await call(getTask, "GET", "/x", { params: { id: first.body.task.id } })).body).toMatchObject({ status: "queued" });
+
+    github.status = 401;
+    const failed = await call(startTask, "POST", "/api/tasks", { body: { type: "detect", payload: { sourceId: "railway" } } });
+    expect(failed.body.task).toMatchObject({ status: "failed", error: "GitHub dispatch failed: 401 Bad credentials" });
+    expect((await call(startTask, "POST", "/api/tasks", { body: { type: "ai_setup", payload: {} } })).status).toBe(400);
+  });
+});

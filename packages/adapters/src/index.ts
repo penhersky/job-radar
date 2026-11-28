@@ -16,3 +16,12 @@ export { detectFromUrl, detectFromHtml, detectSource, careerLinks, siteOf, type 
 export { AshbyConfig } from "./ats/ashby";
 export { LeverConfig } from "./ats/lever";
 export { GreenhouseConfig } from "./ats/greenhouse";
+export { checkConfigSafety, KNOWN_JOB_HOSTS, type ConfigIssue } from "./safety";
+export {
+  proposeConfig,
+  type Proposal,
+  type ProposalPreviewJob,
+  type ProposalSource,
+  type ProposeContext,
+  type ProposeInput,
+} from "./proposeConfig";

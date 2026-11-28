@@ -147,6 +147,11 @@ export interface JobListQuery {
   companyId?: string;
   /** Case-insensitive title search. */
   q?: string;
+  /** Case-insensitive company-name search (Inbox). */
+  companyQ?: string;
+  workplace?: (typeof jobs.workplace.enumValues)[number][];
+  /** companies.interest values. */
+  interest?: string[];
   minScore?: number;
   applied?: boolean;
   sort?: (typeof JOB_SORTS)[number];
@@ -164,6 +169,8 @@ const jobListColumns = {
   workplace: jobs.workplace,
   department: jobs.department,
   salary: jobs.salary,
+  employmentType: jobs.employmentType,
+  notes: jobs.notes,
   url: jobs.url,
   postedAt: jobs.postedAt,
   firstSeenAt: jobs.firstSeenAt,
@@ -176,6 +183,7 @@ const jobListColumns = {
   triage: jobs.triage,
   applied: jobs.applied,
   interest: companies.interest,
+  size: companies.size,
 };
 
 const escapeLike = (s: string) => s.replace(/[\\%_]/g, (c) => `\\${c}`);
@@ -188,6 +196,9 @@ function jobWhere(q: JobListQuery): SQL | undefined {
     q.sourceId ? eq(jobs.sourceId, q.sourceId) : undefined,
     q.companyId ? eq(jobs.companyId, q.companyId) : undefined,
     q.q ? ilike(jobs.title, `%${escapeLike(q.q)}%`) : undefined,
+    q.companyQ ? ilike(jobs.companyName, `%${escapeLike(q.companyQ)}%`) : undefined,
+    q.workplace?.length ? inArray(jobs.workplace, q.workplace) : undefined,
+    q.interest?.length ? inArray(companies.interest, q.interest) : undefined,
     q.minScore !== undefined ? gte(jobs.score, q.minScore) : undefined,
     q.applied !== undefined ? eq(jobs.applied, q.applied) : undefined,
   );
@@ -214,7 +225,7 @@ export async function listJobs(db: DbOrTx, q: JobListQuery = {}) {
       .orderBy(...JOB_ORDER[q.sort ?? "firstSeen"])
       .limit(pageSize)
       .offset((page - 1) * pageSize),
-    db.select({ n: count() }).from(jobs).where(where),
+    db.select({ n: count() }).from(jobs).leftJoin(companies, eq(jobs.companyId, companies.id)).where(where),
   ]);
   return { items, total: total?.n ?? 0, page, pageSize };
 }

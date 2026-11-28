@@ -1,8 +1,10 @@
 import { and, eq, isNull, sql } from "drizzle-orm";
 import type { AppliedApplicationRef, AppliedMatch } from "@job-radar/core";
 import { applications, jobs, type AppStatus } from "../schema/index";
+import type { Db } from "../client";
 import type { DbOrTx } from "../types";
 import type { UpsertOutcome } from "./companies";
+import { ConflictError } from "./errors";
 import { chunk, valuesTable } from "./values";
 
 export interface ApplicationInput {
@@ -91,4 +93,47 @@ export async function markJobsApplied(db: DbOrTx, matches: readonly AppliedMatch
         ),
       );
   }
+}
+
+/**
+ * Inbox → Apply: a `draft` application for the job (applied_on = `today`, company, position, link,
+ * job_id), and the job becomes `triage = apply`, `applied = true`. Null when the job doesn't exist;
+ * ConflictError when an application already holds this job.
+ */
+export async function createApplicationFromJob(db: Db, jobId: string, today: string, now: Date): Promise<{ id: string } | null> {
+  return db.transaction(async (tx) => {
+    const [job] = await tx.select().from(jobs).where(eq(jobs.id, jobId)).for("update");
+    if (!job) return null;
+    const [linked] = await tx.select({ id: applications.id }).from(applications).where(eq(applications.jobId, jobId));
+    if (linked) throw new ConflictError("this job already has an application");
+    const [row] = await tx
+      .insert(applications)
+      .values({
+        appliedOn: today,
+        companyId: job.companyId,
+        companyName: job.companyName,
+        position: job.title,
+        jobLink: job.url,
+        jobId,
+        status: "draft",
+      })
+      .returning({ id: applications.id });
+    await tx.update(jobs).set({ triage: "apply", triagedAt: now, applied: true, updatedAt: now }).where(eq(jobs.id, jobId));
+    return { id: row!.id };
+  });
+}
+
+/**
+ * Undo Apply: only for a `draft` application that is linked to a job. Deletes it and puts the job
+ * back in the inbox. Null when the application doesn't exist; ConflictError when it can't be undone.
+ */
+export async function undoApplicationFromJob(db: Db, applicationId: string, now: Date): Promise<{ jobId: string } | null> {
+  return db.transaction(async (tx) => {
+    const [app] = await tx.select().from(applications).where(eq(applications.id, applicationId)).for("update");
+    if (!app) return null;
+    if (app.status !== "draft" || !app.jobId) throw new ConflictError("only a draft application created from a job can be undone");
+    await tx.delete(applications).where(eq(applications.id, applicationId));
+    await tx.update(jobs).set({ triage: "new", triagedAt: null, applied: false, updatedAt: now }).where(eq(jobs.id, app.jobId));
+    return { jobId: app.jobId };
+  });
 }

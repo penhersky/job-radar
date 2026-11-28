@@ -1,6 +1,6 @@
 import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
 import type { AppliedJobRef, DigestCandidate, NormalizedJob, StoredJobLite } from "@job-radar/core";
-import { companies, jobs } from "../schema/index";
+import { companies, jobs, type Triage } from "../schema/index";
 import type { DbOrTx } from "../types";
 import { chunk, valuesTable } from "./values";
 
@@ -156,4 +156,34 @@ export async function markJobsNotified(db: DbOrTx, ids: readonly string[], now: 
       .set({ notifiedAt: now, updatedAt: now })
       .where(and(inArray(jobs.id, [...part]), isNull(jobs.notifiedAt)));
   }
+}
+
+export interface JobPatch {
+  triage?: Triage;
+  /** null clears the note. */
+  notes?: string | null;
+}
+
+const triageFields = (triage: Triage, now: Date) => ({ triage, triagedAt: triage === "new" ? null : now });
+
+/** Triage and notes from the UI. Returns false when the job doesn't exist. */
+export async function updateJob(db: DbOrTx, id: string, patch: JobPatch, now: Date): Promise<boolean> {
+  const set = {
+    ...(patch.triage !== undefined ? triageFields(patch.triage, now) : {}),
+    ...(patch.notes !== undefined ? { notes: patch.notes } : {}),
+    updatedAt: now,
+  };
+  const rows = await db.update(jobs).set(set).where(eq(jobs.id, id)).returning({ id: jobs.id });
+  return rows.length > 0;
+}
+
+/** Bulk triage (Jobs table). Returns the number of jobs changed. */
+export async function setTriage(db: DbOrTx, ids: readonly string[], triage: Triage, now: Date): Promise<number> {
+  if (ids.length === 0) return 0;
+  const rows = await db
+    .update(jobs)
+    .set({ ...triageFields(triage, now), updatedAt: now })
+    .where(inArray(jobs.id, [...ids]))
+    .returning({ id: jobs.id });
+  return rows.length;
 }

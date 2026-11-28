@@ -42,3 +42,6 @@ export type AppStatus = (typeof appStatus.enumValues)[number];
 export type RunTrigger = (typeof runTrigger.enumValues)[number];
 export type RunStatus = (typeof runStatus.enumValues)[number];
 export type ConfigOrigin = (typeof configOrigin.enumValues)[number];
+export type Triage = (typeof triage.enumValues)[number];
+export type TaskType = (typeof taskType.enumValues)[number];
+export type TaskStatus = (typeof taskStatus.enumValues)[number];
