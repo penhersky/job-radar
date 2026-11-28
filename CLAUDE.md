@@ -9,7 +9,7 @@ Job Radar is a personal job-search tool for Mykhailo. It watches ~70 company car
 
 ## Stack
 Turborepo + pnpm workspaces · Node 22 · TypeScript strict, ESM
-- `apps/web`: Next.js App Router on Vercel, Tailwind, shadcn/ui, TanStack Table, Server Actions
+- `apps/web`: Next.js App Router on Netlify, Tailwind, shadcn/ui, TanStack Query + Table (v9); data only through `app/api/**` route handlers
 - `apps/worker`: Node CLI run by GitHub Actions (cron and UI-dispatched tasks)
 - `packages/*`: `core` (pure), `adapters`, `db` (Drizzle + postgres.js on Supabase Postgres), `ai` (Vercel AI SDK; a stub until M6), `notify` (Telegram), `config` (zod schemas), `tsconfig`, `eslint-config`
 - Auth: Supabase Auth (Google) via `@supabase/ssr`, restricted to `ALLOWED_EMAILS`. supabase-js is used **only** for the auth session; all data goes through `packages/db`.

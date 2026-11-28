@@ -173,10 +173,12 @@ Resolve relative URLs against the page URL.
 ### browser
 The same config as `html`, plus `waitForSelector: string`, an optional `scrollToBottom: boolean`, and `timeoutMs` (default 30,000). Render with Playwright Chromium (one shared browser per run, a new context per source, and images, fonts and media blocked), then extract with the `html` logic from `page.content()`.
 
-### Safety for generic configs (`packages/adapters/src/safety.ts`)
-- The `request.url` and `url` host must be the same registrable domain as the source URL, or a known ATS or API host. Otherwise reject the config.
-- No cookies and no `Authorization` headers (also no `Cookie`, `Proxy-Authorization`, `X-Api-Key`-style auth headers; header names are compared case-insensitively).
-- Only `http(s)` URLs; no IP-literal hosts, `localhost` or private ranges (the web app runs these requests server-side).
+### Safety for every config (`packages/adapters/src/safety.ts`, `checkConfigSafety`)
+- Every string under a key named `url`, `*Url` or `href` (at any depth) must be on the same **registrable domain** as the source URL (`tldts`, no network) or a known job-board host (`KNOWN_JOB_HOSTS`: Ashby, Lever, Greenhouse, Workable, Workday, SmartRecruiters, Recruitee, Rippling, Teamtailor, Personio, BambooHR, Breezy, Factorial, Pinpoint, Jobvite, iCIMS). Otherwise reject the config. Without a source URL only known job-board hosts pass.
+- URLs must not contain credentials (`user:pass@`).
+- ATS configs name a board, not a URL: `board` / `site` / `token` / `account` / `companyId` / `company` must be plain slugs (`[A-Za-z0-9._-]`), so they can't steer the request path.
+- No credential headers in any `headers` object: `Cookie`, `Authorization`, `Proxy-Authorization`, and names containing `api-key`, `token`, `secret`, `session` or `auth` (case-insensitive).
+- Only `http(s)` URLs; no IP-literal hosts (v4 or v6), `localhost`, `*.local`, `*.internal`, `*.lan`, `*.home.arpa` (the web app runs these requests server-side). Hostnames aren't resolved, so DNS rebinding isn't covered; the registrable-domain rule limits the blast radius.
 
 ---
 
@@ -199,10 +201,10 @@ The UI paste box also accepts a bare config object if the adapter is chosen in a
 
 ### `proposeConfig` (`packages/adapters/src/proposeConfig.ts`, no Playwright import)
 `proposeConfig({ source, adapter, config }, ctx) → Promise<Proposal>`
-1. Look the adapter up in the registry → `configSchema.safeParse(config)`. Schema errors are returned with their paths.
-2. Run the safety checks above (all adapters; ATS configs are checked to point at their ATS host).
-3. Test run: `fetchJobs` → `normalize` → `validateExtraction` in setup mode (≥ 1 job). A `browser` adapter can't run here, so the result is `{ ok: null, needsWorkerTest: true }` after steps 1–2.
-4. Return `{ ok, errors: {path, message}[], adapter, config (parsed, with defaults), preview: first 20 RawJob, count, validation, needsWorkerTest? }`.
+1. Safety checks on the raw config, so a foreign host or credential header is rejected with a clear message even for an adapter that doesn't exist yet. A `browser` config stops here with `{ ok: null, needsWorkerTest: true }`.
+2. Look the adapter up in the registry → `configSchema.safeParse(config)`. Schema errors are returned with their paths. Then the safety checks run again on the parsed config (defaults included).
+3. Test run: `fetchJobs` → `normalize` → `validateExtraction` in setup mode (≥ 1 job). A failing run is reported as an error, not thrown.
+4. Return `{ ok, errors: {path, message}[], adapter, config (parsed, with defaults), preview: first 20 normalized jobs, count, validation, matching?, needsWorkerTest? }`. With `ctx.filters`, each preview job carries its rule-filter result and `matching` counts pass / review / reject.
 It **never writes**. Saving is `sourcesRepo.saveConfig(id, adapter, config, "external", notes)`: sets `adapter`, `adapter_config`, `config_origin = external`, `status = ok`, `consecutive_failures = 0`, `last_error = null`. Callers save only a proposal with `ok = true`.
 
 ### Entry points
@@ -217,4 +219,4 @@ Supporting API endpoints (same token):
 - `GET /api/config/schema` → `{ envelope: JSONSchema, adapters: { [type]: JSONSchema }, examples: { json, html, browser }, guidelines: string }`. Generated with zod v4 `z.toJSONSchema` from the registry, so it never drifts. `guidelines` repeats the selector rules from `ai-setup-repair.md → LLM call`, so the external tool can paste it into its prompt.
 - `GET /api/config/sources?status=unconfigured|broken|…` → `[{ id, ownerName, url, status, adapter, lastError }]`: what still needs a config.
 
-API rules: `Authorization: Bearer <CONFIG_API_TOKEN>` compared in constant time; 401 without it (and 503 if the env var isn't set, so the API is off by default). The routes are excluded from the Supabase session middleware. zod on every body; `maxDuration = 30`; tests use the shared HTTP client (1 request in flight per host).
+API rules: `Authorization: Bearer <CONFIG_API_TOKEN>` compared in constant time; a wrong token → 401, an unset token → 503 (the API is off by default). Without an `Authorization` header the routes accept the signed-in session instead (the UI's Paste config), so anonymous requests get 401. The routes are outside the session proxy's matcher. zod on every body; each import runs within `INLINE_TIMEOUT_MS`, and `/api/config/batch` processes items one after another inside one budget: items that don't fit come back with `timedOut: true` to resend. Requests use the shared polite HTTP client (≤ 4 in flight, 1 per host).

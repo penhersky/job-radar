@@ -18,7 +18,7 @@ docs/adapters.md            ATS detection and adapters (Ashby, Lever, Greenhouse
 docs/pipeline.md            scan run: fetch → diff → filter → score → write → notify
 docs/filtering-scoring.md   rule filters + LLM relevance scoring
 docs/ai-setup-repair.md     M6 (deferred): in-app AI configs; validateExtraction (used now)
-docs/ops.md                 Supabase, Vercel, GitHub Actions, Telegram, secrets
+docs/ops.md                 Supabase, Netlify, GitHub Actions, Telegram, secrets
 docs/backlog.md             after the MVP
 tasks/M0..M6                milestones with acceptance criteria
 config/*.example.*          seed values for settings (filters, candidate profile)

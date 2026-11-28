@@ -17,7 +17,7 @@ export function sanitizeDatabaseUrl(url: string): string {
 }
 
 /**
- * Web (Vercel serverless) → Supabase transaction pooler (port 6543).
+ * Web (serverless on Netlify) → Supabase transaction pooler (port 6543).
  * The transaction pooler can't use prepared statements, so `prepare: false`.
  */
 export function createWebDb(url: string): Db {

@@ -7,9 +7,10 @@ Next.js App Router (latest stable), Tailwind + shadcn/ui, TanStack Table for dat
 - Client data layer: **TanStack Query** (from M3) on top of `lib/api/client.ts`: queries keyed by route + query, mutations invalidate the affected keys, optimistic updates via `onMutate` (Inbox triage), polling via `refetchInterval` for worker tasks.
 - Route handlers are thin: `getRoute(querySchema, handler)` from `lib/server/route.ts` = auth guard → zod validation (unknown params → 400) → repository call → JSON (`NotFoundError` → 404, else 500). Writes get the same treatment with a body schema (M3).
 - Only `app/api/**` and `lib/server/**` may import `@job-radar/db` (lint; `import type` is allowed so the UI can share response types). `lib/server/**` imports `server-only`.
-- **Interim auth until Supabase Auth (M3): app passkey.** `APP_PASSKEY` (env, 16+ chars) is a shared secret. `<PasskeyGate>` (wraps the `(app)` layout) asks for it once, verifies it with `GET /api/auth/check`, and keeps it in `localStorage` (`job-radar:passkey`; in-memory fallback if storage is blocked). `lib/api/client.ts` sends it as the `X-App-Passkey` header on every request; any 401 clears it and the gate asks again. The top bar's **Lock** button forgets it on this device. The server compares in constant time. Without `APP_PASSKEY`: routes are open outside production (local dev) and answer 401 in production. All `/api` data responses are `Cache-Control: private, no-store`. M3 replaces this with Google sign-in (or keeps it as a fallback; decide then).
+- Route handlers use `route({ query?, body?, auth? }, handler)` from `lib/server/route.ts` (`getRoute` / `writeRoute` are shorthands): auth → zod query (unknown params → 400) → JSON body (invalid → 400) → handler → JSON. `NotFoundError` → 404, `ConflictError` (from `packages/db`) → 409, `BadRequestError` → 400, else 500. Return `reply(status, body)` for 201/202. All `/api` responses are `Cache-Control: private, no-store`.
+- Client: `lib/api/client.ts` (`api.*`), TanStack Query hooks in `lib/query/hooks.ts` (keys in `lib/query/keys.ts`). A 401 from any call fires an event and the app providers send the user to `/login`.
 
-### Routes (built so far: reads)
+### Routes
 | Route | Query | Response |
 |---|---|---|
 | `GET /api/companies` | `includeArchived`, `q` | `{ items: CompanyOverview[] }` (source chips, open jobs, applications count) |
@@ -23,17 +24,30 @@ Next.js App Router (latest stable), Tailwind + shadcn/ui, TanStack Table for dat
 | `GET /api/applications` | `status` (multi), `needFollowUp`, `companyId` | `{ items }` |
 | `GET /api/settings` | — | `{ profile, candidate, updatedAt }` |
 | `GET /api/health` | — | `{ ok, latencyMs }` (public) |
-| `GET /api/auth/check` | — | `{ ok: true }` if the `X-App-Passkey` header is accepted, else 401 |
+| `PATCH /api/jobs/:id` | body `{ triage?, notes? }` | `{ ok }` (`triaged_at` set; back to `new` clears it) |
+| `POST /api/jobs/triage` | body `{ ids (≤ 200), triage }` | `{ updated }` |
+| `POST /api/applications` | body `{ jobId }` | 201 `{ id }`: a `draft` application; the job becomes `apply` + `applied`. 409 if the job already has one |
+| `DELETE /api/applications/:id` | — | `{ jobId }`: undo Apply (only a draft created from a job; else 409) |
+| `POST /api/companies` | body `{ name, careerUrl?, linkedinUrl?, size?, interest?, … }` | 201 `{ id, sourceId }` (409 on a duplicate name; a LinkedIn or missing career URL → source `manual`) |
+| `PATCH /api/companies/:id` | body: any company field, `archived` | `{ ok }`; a new career URL resets the main source |
+| `PATCH /api/sources/:id` | body `{ enabled?, status?: manual or unconfigured, notes? }` | `{ ok }` |
+| `POST /api/sources/:id/detect` | `mode` (validate or save) | `{ detection, verified, jobCount, note, saved, timedOut? }`; `save` re-runs detection server-side and stores a verified result (`config_origin = detect`) |
+| `POST /api/sources/:id/test` | — | a proposal for the current config (count, first 20 jobs with filter results, validation), or `{ timedOut: true }` |
+| `POST /api/sources/:id/config` | `mode`; body: config envelope | session **or** bearer `CONFIG_API_TOKEN`; see `adapters.md → External config import` |
+| `POST /api/tasks` | body `{ type: scan, detect or test_source, payload }` | 201 `{ task, created: true }`, or 200 with the already running task |
+| `GET /api/tasks` | `type` | `{ items }`: queued/running tasks (stale ones are failed first) |
+| `GET /api/tasks/:id` | — | the task (status, log, result, `ghRunUrl`) |
 
-Multi-value params accept repeats or commas (`?triage=new&triage=later`, `?status=ok,broken`). M3 adds the writes: `PATCH /api/jobs/:id` (triage, notes), `POST /api/jobs/triage` (bulk), `POST/PATCH /api/companies`, `PATCH /api/sources/:id`, `POST /api/sources/:id/detect|test`, `POST /api/tasks` + `GET /api/tasks/:id`, `POST /api/applications`; M5: `PATCH /api/applications/:id`, `PUT /api/settings/:key`, CSV exports.
+Multi-value params accept repeats or commas (`?triage=new&triage=later`, `?status=ok,broken`). `GET /api/jobs` also takes `companyQ`, `workplace` (multi) and `interest` (multi) for the Inbox filters. M5 adds `PATCH /api/applications/:id`, `PUT /api/settings/:key` and CSV exports.
 
-## Auth (Supabase Auth)
-- Google sign-in through Supabase Auth (`@supabase/ssr`), allowed only for emails in `ALLOWED_EMAILS` (comma-separated, compared lowercase). **Check the current `@supabase/ssr` Next.js guide at implementation time** (cookie handling API, and whether this Next.js version uses `middleware.ts` or `proxy.ts`).
-- `/login` → `signInWithOAuth({ provider: "google", options: { redirectTo: APP_URL/auth/callback } })`.
-- `app/auth/callback/route.ts` → `exchangeCodeForSession(code)` → if the email isn't allowed: `signOut()` and redirect to `/login?error=not-allowed`.
-- `lib/supabase/server.ts` and `client.ts` create the clients; `lib/auth.ts` exports `requireUser()` (`supabase.auth.getUser()`, which revalidates with Supabase; never trust `getSession()` alone on the server) + the allowlist check. It throws/redirects for anonymous or disallowed users.
-- The middleware/proxy refreshes the session cookie and redirects anonymous users to `/login`, for everything except `/login`, `/auth/callback`, `/api/health` and the token-protected `/api/config/*` and `/api/sources/*/config`.
-- The API guard (`lib/server/auth.ts`) becomes `requireUser()`: every `app/api/**` handler (except `/api/health` and the token-protected config API) rejects anonymous or disallowed users with 401. supabase-js is used **only** for auth; data goes through `packages/db` inside the route handlers.
+## Auth (Supabase Auth, Google only)
+- Google sign-in through Supabase Auth (`@supabase/ssr` 0.12), allowed only for emails in `ALLOWED_EMAILS` (comma-separated, compared lowercase; `lib/allowlist.ts`). The interim passkey of M1–M2 was removed.
+- `/login` → `signInWithOAuth({ provider: "google", options: { redirectTo: <origin>/auth/callback } })` (`components/google-sign-in.tsx`).
+- `app/auth/callback/route.ts` → `exchangeCodeForSession(code)` → if the email isn't allowed: `signOut()` and redirect to `/login?error=not-allowed`. The redirect uses `x-forwarded-host` behind Netlify's proxy and only relative `next` paths.
+- `lib/supabase/server.ts` and `client.ts` create the clients. The server verifies the user with `supabase.auth.getClaims()` (JWT checked; never `getSession()` alone). `lib/auth.ts` → `requireUser()` for the `(app)` layout: anonymous → `/login`; a disallowed account → `/auth/signout?error=not-allowed`.
+- `proxy.ts` (Next.js 16 renamed `middleware.ts`) refreshes the session cookie on every request and redirects anonymous **page** requests to `/login`. `/login`, `/auth/*` and `/api/*` are not redirected (API routes answer 401 themselves); `/api/health`, `/api/config/*` and `/api/sources/*/config` are outside the matcher. If the Supabase env is missing or still the placeholder, pages go to `/login?error=auth-config` instead of crashing.
+- The API guard (`lib/server/auth.ts` → `authorizeApiRequest`) is the same check: every `app/api/**` handler (except `/api/health` and the token-protected config API) answers 401 for anonymous or disallowed users. The config API (`authorizeConfigRequest`) takes `Authorization: Bearer <CONFIG_API_TOKEN>` (constant-time compare; 503 when the token isn't set) **or** the session, so the UI's Paste config uses the same route. supabase-js is used **only** for auth.
+- Sign out: the top bar's button posts to `/auth/signout`.
 
 ## Layout
 A left sidebar (Inbox · Jobs · Companies · Sources · Applications · Runs · Settings), and a top bar with the **last run status chip** (time, ok/partial/failed, new count) and a **"Run scan"** button. Light and dark themes come from shadcn defaults. Pages must be usable on a phone at 375 px: tables collapse to cards.
@@ -82,7 +96,7 @@ A TanStack table over all jobs. Columns: company, title, location, workplace, sc
 - **Telegram**: "Send test message" button.
 - **Data**: "Export jobs CSV" and "Export applications CSV" (route handlers streaming CSV).
 
-## Worker tasks from the UI (`lib/actions/tasks.ts`)
+## Worker tasks from the UI (`lib/server/tasks.ts` → `startTask`, via `POST /api/tasks`)
 ```
 startTask(type, payload):
   requireUser()
@@ -98,7 +112,7 @@ startTask(type, payload):
 - Expect 20–60 s of GitHub runner startup. Say so in the UI ("Starting worker… usually under a minute").
 
 ## Inline operations (no worker)
-Detection, testing and config import (`proposeConfig`) of `json`, `html` and ATS adapters run inside route handlers (`/api/sources/:id/detect|test`, `/api/config/*`) with `export const maxDuration = 30` on the route segment. They use `packages/adapters` (no Playwright import, enforced by the lint rule). Results are returned, never saved, until the user confirms.
+Detection, testing and config import (`proposeConfig`) of `json`, `html` and ATS adapters run inside route handlers (`/api/sources/:id/detect|test|config`, `/api/config/*`) within a budget: `INLINE_TIMEOUT_MS` (default 9 s, because Netlify's synchronous functions stop at 10 s; up to 25 s if the site's function timeout is raised). When it runs out the route answers `{ timedOut: true }` and the UI offers **Run in worker** (a `detect` / `test_source` task). Route segments also set `maxDuration = 30` for hosts that read it. They use `packages/adapters` (no Playwright import, enforced by the lint rule). Results are returned, never saved, until the user confirms.
 
 ## UX details
 - Every date is shown in `Europe/Kyiv` as a relative time with the absolute time in a tooltip.

@@ -2,7 +2,7 @@ import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 import type { NextConfig } from "next";
 
-// Local dev reads the single repo-root .env; Vercel injects real env vars instead.
+// Local dev reads the single repo-root .env; the host (Netlify) injects real env vars instead.
 const rootEnv = resolve(process.cwd(), "../../.env");
 if (existsSync(rootEnv)) process.loadEnvFile(rootEnv);
 
