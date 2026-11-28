@@ -3,7 +3,7 @@
 ## Accounts and one-time setup
 | Service | What | Notes |
 |---|---|---|
-| **Supabase** | A project (pick an EU region, e.g. Frankfurt). Copy two connection strings (Connect → ORMs / connection string): **transaction pooler** (port 6543) → `DATABASE_URL`, **session pooler** (port 5432 on the `pooler.supabase.com` host) → `DATABASE_URL_SESSION`. Copy the project URL and anon (publishable) key → `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Free tier is enough. See "Supabase" below |
+| **Supabase** | A project (pick an EU region, e.g. Frankfurt). Copy two connection strings (Connect → ORMs / connection string): **transaction pooler** (port 6543) → `DATABASE_URL`, **session pooler** (port 5432 on the `pooler.supabase.com` host) → `DATABASE_URL_SESSION`. Copy the project URL and anon (publishable) key → `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (or the legacy `NEXT_PUBLIC_SUPABASE_ANON_KEY`) | Free tier is enough. See "Supabase" below |
 | **Netlify** | The site builds `apps/web` (Next.js runtime). Add the web env vars below. Optionally raise the synchronous function timeout (Site configuration → Functions) and `INLINE_TIMEOUT_MS` with it | Free tier |
 | **Google Cloud** | (1) An OAuth client for sign-in; its client id/secret go into **Supabase → Authentication → Providers → Google** (not our env). Authorized redirect URI = `https://<project-ref>.supabase.co/auth/v1/callback` | The one-off sheet import uses a downloaded `.xlsx`, so no service account is needed |
 | **GitHub** | A private repo. A fine-grained PAT for the web app's dispatch: this repo only, **Actions: read & write** → `GITHUB_DISPATCH_TOKEN` | Used server-side only |
@@ -45,7 +45,7 @@ On push and PR: install → `turbo run typecheck lint test`. On push to main: al
 - `GITHUB_DISPATCH_TOKEN`: a fine-grained PAT for this repo only with **Actions: read & write**. A failed dispatch marks the task `failed` with GitHub's message, shown as a toast.
 
 Secrets for both: `DATABASE_URL_SESSION`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`, `APP_URL`; from M6 also `LLM_API_KEY`. Vars (M6): `LLM_PROVIDER`, `LLM_SCORE_MODEL`, `LLM_SETUP_MODEL`, `AUTO_REPAIR`.
-Web host env (Netlify): `DATABASE_URL`, `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `ALLOWED_EMAILS`, `CONFIG_API_TOKEN` (a long random string; leave unset to keep the config API off), `GITHUB_DISPATCH_TOKEN`, `GITHUB_REPO`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`, `APP_URL`, optional `INLINE_TIMEOUT_MS` (default 9000; keep it under the function timeout). `APP_PASSKEY` is gone (M3 replaced it with Google sign-in); remove it from the site.
+Web host env (Netlify): `DATABASE_URL`, `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (or the legacy `NEXT_PUBLIC_SUPABASE_ANON_KEY`), `ALLOWED_EMAILS`, `CONFIG_API_TOKEN` (a long random string; leave unset to keep the config API off), `GITHUB_DISPATCH_TOKEN`, `GITHUB_REPO`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`, `APP_URL`, optional `INLINE_TIMEOUT_MS` (default 9000; keep it under the function timeout). `APP_PASSKEY` is gone (M3 replaced it with Google sign-in); remove it from the site.
 
 Cost: a daily scan of 2–5 minutes plus a few tasks is roughly 100–250 Actions minutes a month, within the free quota for private repos.
 

@@ -31,7 +31,9 @@ export const WorkerDbEnvSchema = z.object({ DATABASE_URL_SESSION: postgresUrl })
 
 export const SupabaseAuthEnvSchema = z.object({
   NEXT_PUBLIC_SUPABASE_URL: z.url(),
-  NEXT_PUBLIC_SUPABASE_ANON_KEY: z.string().min(1),
+  // One of the two is required (the web app reads PUBLISHABLE_KEY first; ANON_KEY is the legacy name).
+  NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: z.string().min(1).optional(),
+  NEXT_PUBLIC_SUPABASE_ANON_KEY: z.string().min(1).optional(),
   ALLOWED_EMAILS: emailList,
 });
 

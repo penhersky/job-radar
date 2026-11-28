@@ -8,7 +8,7 @@ export const metadata: Metadata = { title: "Sign in" };
 const ERRORS: Record<string, string> = {
   "not-allowed": "This Google account isn't allowed to use Job Radar. You've been signed out.",
   "auth-failed": "Sign-in didn't complete. Please try again.",
-  "auth-config": "Sign-in isn't configured on this server: set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY (see docs/ops.md).",
+  "auth-config": "Sign-in isn't configured on this server: set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY, then redeploy (see docs/ops.md).",
 };
 
 export default async function LoginPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
