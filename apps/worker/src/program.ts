@@ -1,9 +1,10 @@
 import { Command, Option } from "commander";
 import { digestPreviewCommand, telegramTestCommand } from "./commands/notify";
 import { scanCommand, type ScanCliOptions } from "./commands/scan";
+import { setConfigCommand } from "./commands/setConfig";
+import { taskCommand } from "./commands/task";
 import { seedCommand, sheetInspectCommand, type SheetTabOptions } from "./commands/sheet";
 import { sourcesDetectCommand, sourcesTestCommand } from "./commands/sources";
-import { dbEnv } from "./env";
 
 /** Exit code for commands that exist but aren't built yet. */
 export const EXIT_NOT_IMPLEMENTED = 2;
@@ -49,9 +50,8 @@ export function buildProgram(): Command {
     .command("task")
     .description("Run a worker_tasks row (what .github/workflows/task.yml calls)")
     .argument("<taskId>", "worker_tasks.id (uuid)")
-    .action(() => {
-      dbEnv();
-      notImplemented("M3")();
+    .action(async (taskId: string) => {
+      process.exitCode = await taskCommand(taskId);
     });
 
   const tabOptions = (cmd: Command) =>
@@ -102,7 +102,9 @@ export function buildProgram(): Command {
     .argument("<id>", "source id")
     .requiredOption("--file <path>", "path to the config envelope JSON")
     .option("--yes", "save without asking if validation passes", false)
-    .action(notImplemented("M3"));
+    .action(async (id: string, opts: { file: string; yes: boolean }) => {
+      process.exitCode = await setConfigCommand(id, opts);
+    });
 
   program
     .command("telegram:test")

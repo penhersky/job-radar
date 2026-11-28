@@ -1,0 +1,50 @@
+name: task
+
+# UI-triggered worker tasks (docs/ops.md → task.yml). The web app inserts a worker_tasks row and
+# dispatches this workflow with its id; the worker runs it and writes progress into the row.
+run-name: task ${{ inputs.task_id }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      task_id:
+        description: "worker_tasks.id (uuid)"
+        required: true
+
+concurrency:
+  group: job-radar-task-${{ inputs.task_id }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  task:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      DATABASE_URL_SESSION: ${{ secrets.DATABASE_URL_SESSION }}
+      TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+      TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+      APP_URL: ${{ secrets.APP_URL }}
+      LOG_LEVEL: info
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4 # version comes from package.json "packageManager"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      # M4 (browser adapter): cache ~/.cache/ms-playwright and install chromium here, as in scan.yml.
+
+      - name: Run task
+        env:
+          TASK_ID: ${{ inputs.task_id }}
+        run: |
+          if ! [[ "$TASK_ID" =~ ^[0-9a-fA-F-]{36}$ ]]; then echo "task_id must be a uuid"; exit 1; fi
+          pnpm worker task "$TASK_ID"
