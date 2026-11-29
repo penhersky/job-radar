@@ -101,6 +101,21 @@ export async function listUnconfiguredSources(
   return rows.map(toRef);
 }
 
+/** Enabled, non-archived sources per status (the digest's Monday counts). Missing statuses → 0. */
+export async function countSourcesByStatus<S extends SourceStatus>(db: DbOrTx, statuses: readonly S[]): Promise<Record<S, number>> {
+  const out = Object.fromEntries(statuses.map((s) => [s, 0])) as Record<S, number>;
+  if (!statuses.length) return out;
+  const rows = await db
+    .select({ status: sources.status, n: sql<number>`count(*)::int` })
+    .from(sources)
+    .leftJoin(companies, eq(sources.companyId, companies.id))
+    .leftJoin(resources, eq(sources.resourceId, resources.id))
+    .where(and(eq(sources.enabled, true), inArray(sources.status, [...statuses]), notArchived))
+    .groupBy(sources.status);
+  for (const r of rows) out[r.status as S] = r.n;
+  return out;
+}
+
 /** Remember a failed detection attempt so daily scans don't retry it every run. */
 export async function recordDetectionAttempt(db: DbOrTx, id: string, note: string, now: Date): Promise<void> {
   await db.update(sources).set({ lastRunAt: now, lastError: note.slice(0, 500) }).where(eq(sources.id, id));

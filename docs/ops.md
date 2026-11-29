@@ -65,12 +65,13 @@ Sending: `POST https://api.telegram.org/bot<TOKEN>/sendMessage` with `{chat_id, 
 
 <b>Needs attention</b>
 • Truckerpath — broken (http 403)
+• Weekly: 7 unconfigured · 11 manual sources — <a href="APP_URL/sources#s-unconfigured">review</a>   (Mondays only)
 
 +12 lower-scored · <a href="APP_URL/inbox">Open inbox</a> · <a href="APP_URL/sources?status=broken">Sources</a>
 ```
 - Group by company, ordered by interest then best score. Escape all dynamic text. Chunk at ≤ 3,800 characters on company boundaries.
 - `notifyWhenEmpty: false` → no message when there's nothing new and nothing broke.
-- "Needs attention" = sources that turned `broken` in this run.
+- "Needs attention" = sources that turned `broken` in this run, plus on Mondays (Kyiv time) the counts of enabled `unconfigured` and `manual` sources. The Monday line alone doesn't trigger a message.
 - Check the secrets with `pnpm worker telegram:test`; see what the next digest would contain with `pnpm worker digest:preview` (read-only).
 - A failed scan sends a short alert (`<b>Job Radar · scan failed</b>`, the error with credentials redacted, the GitHub run link).
 

@@ -1,6 +1,6 @@
-import { buildDigest, type DigestBrokenSource, type DigestCandidate } from "@job-radar/core";
+import { buildDigest, isMondayIn, type DigestBrokenSource, type DigestCandidate } from "@job-radar/core";
 import type { Profile } from "@job-radar/config";
-import { listDigestCandidates, markJobsNotified, type Db } from "@job-radar/db";
+import { countSourcesByStatus, listDigestCandidates, markJobsNotified, type Db } from "@job-radar/db";
 import { renderDigest, type DigestMessage, type Notifier } from "@job-radar/notify";
 import type { Logger } from "@job-radar/adapters";
 
@@ -30,11 +30,15 @@ export async function renderCurrentDigest(
   extra: readonly DigestCandidate[] = [],
 ): Promise<{ messages: DigestMessage[]; isEmpty: boolean }> {
   const candidates = [...(await listDigestCandidates(db)), ...extra];
+  const tz = ctx.profile.notify.timezone;
+  // Mondays (in the profile timezone): remind about sources that still need a config or are manual.
+  const weekly = isMondayIn(ctx.now, tz) ? await countSourcesByStatus(db, ["manual", "unconfigured"]) : null;
   const model = buildDigest({
     candidates,
     newlyBroken: ctx.newlyBroken,
     now: ctx.now,
-    timezone: ctx.profile.notify.timezone,
+    timezone: tz,
+    weekly,
     interestOrder: ctx.profile.interestOrder,
     scoring: ctx.profile.scoring,
   });

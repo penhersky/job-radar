@@ -45,6 +45,17 @@ describe("renderDigest", () => {
     expect(msgs[0]!.text).toMatchSnapshot();
   });
 
+  it("adds the Monday counts under Needs attention, next to broken sources", () => {
+    const text = renderDigest(
+      digest({ newlyBroken: [{ sourceId: "x", ownerName: "X", error: "http 403" }], weekly: { manual: 4, unconfigured: 1 } }),
+      { appUrl: APP },
+    )[0]!.text;
+    expect(text).toContain(`• Weekly: 1 unconfigured · 4 manual sources — <a href="https://jobradar.example.com/sources#s-unconfigured">review</a>`);
+    expect(text).toMatchSnapshot();
+    // Not a reason to send on its own: with nothing else the model stays empty (the caller sends nothing).
+    expect(digest({ weekly: { manual: 4, unconfigured: 1 } }).isEmpty).toBe(true);
+  });
+
   it("renders review-only and broken-only digests", () => {
     expect(renderDigest(digest({ candidates: [cand({ id: "r", filter: "review", companyName: "Railway" })] }), { appUrl: APP })[0]!.text).toMatchSnapshot();
     expect(renderDigest(digest({ newlyBroken: [{ sourceId: "x", ownerName: "X", error: null }] }), { appUrl: APP })[0]!.text).toMatchSnapshot();

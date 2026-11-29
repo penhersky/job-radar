@@ -23,7 +23,10 @@ import {
   ensureOwnerSource,
   getSourceRef,
   listRunnableSources,
+  countSourcesByStatus,
+  listAllSourceRefs,
   listUnconfiguredSources,
+  updateSource,
   saveSourceConfig,
   updateSourceHealth,
 } from "./sources";
@@ -114,6 +117,16 @@ describe.skipIf(!testDatabaseUrl())("repositories (TEST_DATABASE_URL)", () => {
     const ids = (await listUnconfiguredSources(t.db)).map((s) => s.id);
     expect(ids).toContain("fresh-co");
     expect(ids).not.toContain("manual-co");
+
+    // The digest's Monday counts: enabled sources only.
+    const all = await listAllSourceRefs(t.db);
+    const expected = (st: string) => all.filter((s) => s.enabled && s.status === st).length;
+    const counts = await countSourcesByStatus(t.db, ["manual", "unconfigured"]);
+    expect(counts).toEqual({ manual: expected("manual"), unconfigured: expected("unconfigured") });
+    expect(counts.manual).toBeGreaterThan(0);
+    await updateSource(t.db, "manual-co", { enabled: false });
+    expect((await countSourcesByStatus(t.db, ["manual"])).manual).toBe(counts.manual - 1);
+    expect(await countSourcesByStatus(t.db, [])).toEqual({});
   });
 
   it("round-trips jobs: insert (idempotent), seen, missing, close, reopen", async () => {

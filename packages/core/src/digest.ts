@@ -20,6 +20,12 @@ export interface DigestBrokenSource {
   error: string | null;
 }
 
+/** Monday reminder: sources that still need a config or are handled by hand. */
+export interface DigestWeekly {
+  manual: number;
+  unconfigured: number;
+}
+
 export interface DigestInput {
   candidates: readonly DigestCandidate[];
   /** Sources that turned `broken` in this run. */
@@ -29,6 +35,8 @@ export interface DigestInput {
   /** Interest values, highest first; values not listed come last. */
   interestOrder: readonly string[];
   scoring: { enabled: boolean; minScoreToNotify: number };
+  /** Set on Mondays (see isMondayIn). Listed under "Needs attention"; never makes a digest non-empty on its own. */
+  weekly?: DigestWeekly | null;
 }
 
 export interface DigestGroup {
@@ -46,6 +54,8 @@ export interface DigestModel {
   /** `filter = review` jobs ("Check location"). */
   review: DigestCandidate[];
   broken: DigestBrokenSource[];
+  /** The Monday counts; null on other days or when both are 0. */
+  weekly: DigestWeekly | null;
   /** Below `minScoreToNotify`; not listed, but marked notified with the digest. */
   lowerScored: { count: number; jobIds: string[] };
   /** Nothing new and nothing broke. */
@@ -60,6 +70,16 @@ export function formatDigestDate(now: Date, timezone: string): string {
     return new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", timeZone: timezone }).format(now);
   } catch {
     return new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", timeZone: "UTC" }).format(now);
+  }
+}
+
+/** Is `now` a Monday in `timezone`? (The digest adds the weekly source counts then.) */
+export function isMondayIn(now: Date, timezone: string): boolean {
+  const weekday = (tz: string) => new Intl.DateTimeFormat("en-US", { weekday: "short", timeZone: tz }).format(now);
+  try {
+    return weekday(timezone) === "Mon";
+  } catch {
+    return weekday("UTC") === "Mon";
   }
 }
 
@@ -101,6 +121,7 @@ export function buildDigest(input: DigestInput): DigestModel {
     groups,
     review,
     broken: [...input.newlyBroken],
+    weekly: input.weekly && (input.weekly.manual || input.weekly.unconfigured) ? { ...input.weekly } : null,
     lowerScored: { count: lowerScored.length, jobIds: lowerScored },
     isEmpty: matches === 0 && review.length === 0 && input.newlyBroken.length === 0,
   };

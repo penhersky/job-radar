@@ -1,5 +1,16 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
+exports[`renderDigest > adds the Monday counts under Needs attention, next to broken sources 1`] = `
+"<b>Job Radar · 27 Nov</b>
+1 source broken
+
+<b>Needs attention</b>
+• X — broken (http 403)
+• Weekly: 1 unconfigured · 4 manual sources — <a href="https://jobradar.example.com/sources#s-unconfigured">review</a>
+
+<a href="https://jobradar.example.com/inbox">Open inbox</a> · <a href="https://jobradar.example.com/sources?status=broken">Sources</a>"
+`;
+
 exports[`renderDigest > renders groups, review and broken sections 1`] = `
 "<b>Job Radar · 27 Nov</b>
 2 new matches · 1 to check · 1 source broken

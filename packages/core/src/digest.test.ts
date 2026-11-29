@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildDigest, formatDigestDate, type DigestCandidate, type DigestInput } from "./digest";
+import { buildDigest, formatDigestDate, isMondayIn, type DigestCandidate, type DigestInput } from "./digest";
 
 let n = 0;
 const cand = (p: Partial<DigestCandidate>): DigestCandidate => ({
@@ -92,5 +92,24 @@ describe("buildDigest", () => {
     const d = buildDigest(input({ newlyBroken: [{ sourceId: "truckerpath", ownerName: "Truckerpath", error: "http 403" }] }));
     expect(d.isEmpty).toBe(false);
     expect(d.counts.broken).toBe(1);
+  });
+
+  it("carries the Monday counts without making the digest non-empty; zeros → null", () => {
+    const d = buildDigest(input({ weekly: { manual: 4, unconfigured: 7 } }));
+    expect(d.weekly).toEqual({ manual: 4, unconfigured: 7 });
+    expect(d.isEmpty).toBe(true);
+    expect(buildDigest(input({ weekly: { manual: 0, unconfigured: 0 } })).weekly).toBeNull();
+    expect(buildDigest(input({})).weekly).toBeNull();
+  });
+});
+
+describe("isMondayIn", () => {
+  it("uses the timezone: Sunday 23:30 UTC is already Monday in Kyiv", () => {
+    const sunLate = new Date("2026-11-29T23:30:00Z"); // Sun in UTC, Mon 01:30 in Kyiv
+    expect(isMondayIn(sunLate, "UTC")).toBe(false);
+    expect(isMondayIn(sunLate, "Europe/Kyiv")).toBe(true);
+    expect(isMondayIn(new Date("2026-11-30T12:00:00Z"), "Europe/Kyiv")).toBe(true);
+    expect(isMondayIn(new Date("2026-12-01T12:00:00Z"), "Europe/Kyiv")).toBe(false);
+    expect(isMondayIn(new Date("2026-11-30T12:00:00Z"), "Not/AZone")).toBe(true);
   });
 });

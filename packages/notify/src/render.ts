@@ -60,15 +60,28 @@ function segments(m: DigestModel, appUrl: string): { body: Segment[]; footer: Se
     ]);
   }
 
-  if (m.broken.length) {
+  const base = appUrl.replace(/\/+$/, "");
+  if (m.broken.length || m.weekly) {
+    const weekly = m.weekly
+      ? [
+          {
+            text: `• Weekly: ${[
+              m.weekly.unconfigured ? `${m.weekly.unconfigured} unconfigured` : "",
+              m.weekly.manual ? `${m.weekly.manual} manual` : "",
+            ]
+              .filter(Boolean)
+              .join(" · ")} ${m.weekly.unconfigured + m.weekly.manual === 1 ? "source" : "sources"} — ${link(`${base}/sources#s-unconfigured`, "review")}`,
+          },
+        ]
+      : [];
     body.push([
       { text: "" },
       { text: "<b>Needs attention</b>" },
       ...m.broken.map((b) => ({ text: `• ${escapeHtml(b.ownerName)} — broken${b.error ? ` (${escapeHtml(b.error.slice(0, 120))})` : ""}` })),
+      ...weekly,
     ]);
   }
 
-  const base = appUrl.replace(/\/+$/, "");
   const foot: string[] = [];
   if (m.lowerScored.count) foot.push(`+${m.lowerScored.count} lower-scored`);
   foot.push(link(`${base}/inbox`, "Open inbox"));

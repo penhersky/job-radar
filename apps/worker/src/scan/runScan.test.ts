@@ -284,9 +284,13 @@ describe.skipIf(!testDatabaseUrl())("runScan digest + applied matching (TEST_DAT
     failures = 2;
     day = 4;
     await scan(); // suspect: nothing new, nothing broken → no message
+    expect(await getSourceRef(t.db, "globex")).toMatchObject({ status: "suspect", consecutiveFailures: 1 });
     const before = sent.length;
     day = 5;
     await scan({ includeBroken: true }); // → broken
+    expect(await getSourceRef(t.db, "globex")).toMatchObject({ status: "broken", consecutiveFailures: 2 });
+    // An untrusted source never closes its jobs.
+    expect((await jobRow("lever:globex:5"))?.state).toBe("open");
     expect(sent).toHaveLength(before + 1);
     expect(sent.at(-1)).toContain("<b>Needs attention</b>\n• Globex — broken (http: HTTP 403 from lever)");
     expect(sent.at(-1)).toContain("/sources?status=broken");

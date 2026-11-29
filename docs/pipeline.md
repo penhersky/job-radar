@@ -65,6 +65,7 @@ In dry-run, print a summary table instead.
 ### 11. Notify
 Digest candidates: `state = open`, `notified_at IS NULL`, `applied = false`, `triage = 'new'`, and (`score ≥ minScoreToNotify` OR `score IS NULL` OR `filter = review`). The model is `core/digest.ts` (`buildDigest`); `packages/notify` renders and sends it (`apps/worker/src/scan/digest.ts` glues them).
 - "Needs attention" lists sources that **turned** `broken` in this run (previous status ≠ `broken`), so a source that stays broken isn't reported every day.
+- On Mondays (in `profile.notify.timezone`, `core/digest.ts → isMondayIn`) it also carries a weekly line with the counts of enabled `unconfigured` and `manual` sources (`countSourcesByStatus`), linked to the Sources board. The line never makes a digest non-empty by itself: a quiet Monday stays silent.
 - Send the Telegram digest; links point to the job URL, with an "Open inbox" link to `APP_URL/inbox`. Messages go out in order, ~1 s apart.
 - After **each** delivered message, set `notified_at = now` for the jobs it lists (the last message also carries the jobs counted under "+N lower-scored"). A failure part-way therefore never re-sends delivered jobs.
 - On failure, log it, set the run status to `partial` with `runs.error = "notify: …"`, and leave the rest with `notified_at` null so the next run retries.
