@@ -1,6 +1,6 @@
 # Web UI (`apps/web`)
 
-Next.js App Router (latest stable), Tailwind + shadcn/ui, TanStack Table for data tables, and zod-validated forms (react-hook-form + zodResolver).
+Next.js App Router (latest stable), Tailwind + shadcn/ui, TanStack Table for data tables, and zod-validated forms: `useState` plus `safeParse` with the same contract schemas the route handlers use (no react-hook-form). Kanban drag and drop: `@dnd-kit/core`. Comboboxes: shadcn `command` (cmdk).
 
 ## Data access: API routes only (D15)
 - The UI never touches the DB. Pages and components read and write through the route handlers in `app/api/**`, using the typed client `lib/api/client.ts`. Query/body schemas and response types live in `lib/api/contracts.ts` (browser-safe; the handlers validate with the same schemas).
@@ -21,12 +21,19 @@ Next.js App Router (latest stable), Tailwind + shadcn/ui, TanStack Table for dat
 | `GET /api/jobs/:id` | — | the full job (incl. description, score detail) |
 | `GET /api/runs` | `limit` | `{ items: Run[] }` |
 | `GET /api/runs/:id` | — | `{ run, results }` |
-| `GET /api/applications` | `status` (multi), `needFollowUp`, `companyId` | `{ items }` |
-| `GET /api/settings` | — | `{ profile, candidate, updatedAt }` |
+| `GET /api/applications` | `status` (multi), `needFollowUp`, `companyId`, `appliedFrom`, `appliedTo` (`YYYY-MM-DD`), `q` (company or position) | `{ items }` |
+| `GET /api/applications/:id` | — | the application row (incl. `extra`) |
+| `GET /api/settings` | — | `{ profile (defaults filled in), candidate, updatedAt }` |
+| `GET /api/export/jobs` | the `/api/jobs` filters without paging; `state` defaults to `all` | CSV download |
+| `GET /api/export/applications` | the `/api/applications` filters | CSV download (sheet column names; `extra` keys as extra columns) |
 | `GET /api/health` | — | `{ ok, latencyMs }` (public) |
 | `PATCH /api/jobs/:id` | body `{ triage?, notes? }` | `{ ok }` (`triaged_at` set; back to `new` clears it) |
 | `POST /api/jobs/triage` | body `{ ids (≤ 200), triage }` | `{ updated }` |
 | `POST /api/applications` | body `{ jobId }` | 201 `{ id }`: a `draft` application; the job becomes `apply` + `applied`. 409 if the job already has one |
+| `POST /api/applications` | body: a manual application (`companyName`, `position`, `appliedOn`, optional `companyId` and the other fields) | 201 `{ id }`; without `companyId` the company is linked by name |
+| `PATCH /api/applications/:id` | body: any application field except `extra` | `{ ok }` (the drawer, a board move) |
+| `PUT /api/settings/:key` | `profile` or `candidate`; body: the whole value | `{ ok, updatedAt }`; 400 with issue paths (`filters.titles.include.2: invalid regex: …`) |
+| `POST /api/settings/telegram-test` | — | `{ ok }`; 503 when `TELEGRAM_*` isn't set for the web app, 502 when Telegram refuses |
 | `DELETE /api/applications/:id` | — | `{ jobId }`: undo Apply (only a draft created from a job; else 409) |
 | `POST /api/companies` | body `{ name, careerUrl?, linkedinUrl?, size?, interest?, … }` | 201 `{ id, sourceId }` (409 on a duplicate name; a LinkedIn or missing career URL → source `manual`) |
 | `PATCH /api/companies/:id` | body: any company field, `archived` | `{ ok }`; a new career URL resets the main source |
@@ -38,7 +45,9 @@ Next.js App Router (latest stable), Tailwind + shadcn/ui, TanStack Table for dat
 | `GET /api/tasks` | `type` | `{ items }`: queued/running tasks (stale ones are failed first) |
 | `GET /api/tasks/:id` | — | the task (status, log, result, `ghRunUrl`) |
 
-Multi-value params accept repeats or commas (`?triage=new&triage=later`, `?status=ok,broken`). `GET /api/jobs` also takes `companyQ`, `workplace` (multi) and `interest` (multi) for the Inbox filters. M5 adds `PATCH /api/applications/:id`, `PUT /api/settings/:key` and CSV exports.
+Multi-value params accept repeats or commas (`?triage=new&triage=later`, `?status=ok,broken`). `GET /api/jobs` also takes `companyQ`, `workplace` (multi) and `interest` (multi) for the Inbox filters. `GET /api/jobs/:id` includes `applicationId` (the linked application, or null). A handler may return a `Response` (CSV), which is passed through with `no-store`.
+
+CSV exports (`lib/server/csv.ts` → core `toCsv`): UTF-8 with a BOM, every field quoted, CRLF, timestamps as `YYYY-MM-DD HH:mm` in Kyiv, booleans `TRUE`/`FALSE`. Cells that a spreadsheet would run as a formula get a leading `'`. File names carry the Kyiv date (`jobs-2026-11-29.csv`).
 
 ## Auth (Supabase Auth, Google only)
 - Google sign-in through Supabase Auth (`@supabase/ssr` 0.12), allowed only for emails in `ALLOWED_EMAILS` (comma-separated, compared lowercase; `lib/allowlist.ts`). The interim passkey of M1–M2 was removed.
@@ -57,13 +66,13 @@ A left sidebar (Inbox · Jobs · Companies · Sources · Applications · Runs ·
 ### `/inbox`: home, the daily triage
 - Lists open jobs with `triage = new` and `applied = false`, newest first, **grouped by company**. Company header: name, interest badge, size, and a link to the company page.
 - Job row: title (opens the job URL in a new tab), location, workplace badge, salary, score badge (color by threshold) with `score_detail.summary` in a tooltip, `filter = review` flag ("check location"), and "first seen 2 h ago".
-- Actions per row: **Apply**, **Later**, **Skip**, plus "Open". **Apply** creates an `applications` row (`status = draft`, `applied_on = today`, company, position, job_link, `job_id`) and opens the application drawer to finish the details. It also sets `jobs.triage = apply` and `applied = true`.
+- Actions per row: **Apply**, **Later**, **Skip**, plus "Open". **Apply** creates an `applications` row (`status = draft`, `applied_on = today`, company, position, job_link, `job_id`) and opens the application drawer to finish the details. It also sets `jobs.triage = apply` and `applied = true`. Undo closes the drawer and deletes the draft.
 - Keyboard: `j`/`k` to move, `a` apply, `l` later, `s` skip, `o` open. Optimistic UI with `useOptimistic`; undo toast for 5 s.
 - Filters (in the URL search params): min score, workplace, interest, "include review", company search.
 - Empty state: "Inbox zero. Next scan at 07:23" (computed from the cron) and a Run scan button.
 
 ### `/jobs`: everything
-A TanStack table over all jobs. Columns: company, title, location, workplace, score, triage, state, first seen, last seen. Filters: state (open/closed/all), triage, score range, company, source, text search on title. Pagination and sorting happen server-side (search params → repo query). Bulk actions: set triage. Row click → a side sheet with details (description text, score detail, history timestamps, links, notes editor).
+A TanStack table over all jobs. Columns: company, title, location, workplace, score, triage, state, first seen, last seen. Filters: state (open/closed/all), triage, score range, company, source, text search on title. Pagination and sorting happen server-side (search params → repo query). Bulk actions: set triage. Row click → a side sheet with details (description text, score detail, history timestamps, links, notes editor) and **Apply** / **Open application**.
 
 ### `/companies` and `/companies/[id]`
 - List: name, size, interest, career page host, source status chip(s), open matching jobs count, applications count. Inline-edit interest and size. **Add company** dialog: name, career URL, LinkedIn, size, interest → creates the company and its source → runs **detection inline** (static fetch; ≤ 15 s) → shows the result ("Ashby board `elevenlabs` found, 23 jobs") with Save or "Paste config" buttons ("Set up with AI" from M6).
@@ -82,8 +91,9 @@ A TanStack table over all jobs. Columns: company, title, location, workplace, sc
 - Detail page: a config editor (the same component as Paste config, prefilled with the current config), a health history sparkline (last 30 `run_source_results`), recent jobs from this source, and `config_origin` + `notes` shown next to the adapter badge.
 
 ### `/applications`
-- Two views (tabs): **Table** (all columns, sortable, filters by status, need follow-up, company, date range) and **Board** (kanban by `status`; drag and drop with dnd-kit updates the status; card = company, position, applied date, follow-up flag).
-- Drawer editor for every field, including the stage dates and `extra` shown as a read-only key/value list.
+- Two views (tabs, `?view=board`): **Table** (all columns, sorted client-side, `?sort=&dir=`) and **Board** (kanban by `status`; drag and drop with dnd-kit updates the status optimistically; card = company, position, applied date, follow-up flag; each card's "Move to" menu is the keyboard and no-drag path). Both share the filters in the URL: status (multi), needs follow-up, company, applied date range, text search.
+- One drawer editor for every field (`components/applications/application-drawer.tsx`, a context mounted in the `(app)` layout), including the stage dates and `extra` shown as a read-only key/value list. It's opened from Applications, Inbox Apply, the Jobs side sheet and the Company page ("Add" there prefills the company).
+- **Add application** (manual, for jobs found elsewhere): the company field autocompletes over all companies and can create one (`POST /api/companies`, so it also gets a `manual` source) or keep a plain name without a company record.
 - "Needs follow-up" quick filter, and a badge count in the sidebar.
 
 ### `/runs` and `/runs/[id]`
@@ -91,9 +101,9 @@ A TanStack table over all jobs. Columns: company, title, location, workplace, sc
 - Detail: a per-source results table (from `run_source_results`), errors, and a link to the GitHub Actions run if `task_id` → `gh_run_url`.
 
 ### `/settings`
-- **Filters** (`settings.profile`): a form for the include/exclude title regexes, location accept/reject/restricted, allowed cities, search terms, skip-interest list, scoring toggle and threshold, max calls, notify-when-empty. Validate each regex (try `new RegExp`). A **"Try it"** box: paste a title and a location → shows the `filter()` result and the reasons, live (pure function from `core`, runs client-side).
+- **Filters** (`settings.profile`): a form for the include/exclude title regexes, location accept/reject/restricted, allowed cities, search terms, skip-interest list, scoring toggle and threshold, max calls, **send the daily digest** (`notify.enabled`) and notify-when-empty. Lists are textareas, one item per line; each regex line is checked as you type (`RegexSource`, with the line number), the whole profile with `ProfileSchema` before Save, and the server's 400 issues are mapped back onto the fields. Fields the form doesn't show (`fetch`, `interestOrder`, `timezone`) are kept. A **"Try it"** box: a title, a location and a workplace (detected like the scan does, or chosen) → the `filterJob()` result and readable reasons, live against the unsaved form (pure functions from `core`, run client-side). A changed filter applies to jobs the next scan sees for the first time; stored jobs aren't re-filtered.
 - **Candidate profile** (`settings.candidate`): a markdown textarea.
-- **Telegram**: "Send test message" button.
+- **Telegram**: "Send test message" button (sent by the web app itself, so Netlify needs `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID`).
 - **Data**: "Export jobs CSV" and "Export applications CSV" (route handlers streaming CSV).
 
 ## Worker tasks from the UI (`lib/server/tasks.ts` → `startTask`, via `POST /api/tasks`)

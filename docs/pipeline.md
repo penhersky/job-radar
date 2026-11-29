@@ -70,6 +70,7 @@ Digest candidates: `state = open`, `notified_at IS NULL`, `applied = false`, `tr
 - After **each** delivered message, set `notified_at = now` for the jobs it lists (the last message also carries the jobs counted under "+N lower-scored"). A failure part-way therefore never re-sends delivered jobs.
 - On failure, log it, set the run status to `partial` with `runs.error = "notify: …"`, and leave the rest with `notified_at` null so the next run retries.
 - Nothing new and nothing broke → no message unless `profile.notify.notifyWhenEmpty`.
+- `profile.notify.enabled: false` (Settings → "Send the daily digest") → nothing is sent and nothing is marked notified; the jobs go out with the first digest after it's switched back on.
 - Dry-run (with notify on) prints the messages it would send, including the new jobs it found, instead of sending.
 
 ### 12. Finish

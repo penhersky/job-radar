@@ -145,7 +145,7 @@ Stale guard: tasks `queued` for more than 10 minutes, or `running` for more than
 
 ### settings
 | key text pk · value jsonb · updated_at |
-Keys: `profile` (zod `ProfileSchema`, same shape as `config/profile.example.yaml`) and `candidate` (`{ markdown: string }`). Seeded from the example files by `pnpm db:seed` if they're missing.
+Keys: `profile` (zod `ProfileSchema`, same shape as `config/profile.example.yaml`) and `candidate` (`{ markdown: string }`). Seeded from the example files by `pnpm db:seed` if they're missing. Saved from the Settings page with `PUT /api/settings/:key` (`saveSetting` parses the value first). `profile.notify.enabled` (default true) switches the Telegram digest off: the scan sends nothing and leaves `notified_at` empty, so those jobs go out once it's back on.
 
 ### auth
 None in our schema. Supabase Auth keeps users and sessions in its own `auth` schema; we never query it from `packages/db`. The single allowed user is decided by `ALLOWED_EMAILS` in `apps/web/lib/auth.ts`. The config import API uses one env token (`CONFIG_API_TOKEN`), so there is no token table either.
