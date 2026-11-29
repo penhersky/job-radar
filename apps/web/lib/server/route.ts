@@ -108,6 +108,11 @@ export function route<QS extends z.ZodType = typeof noQuery, BS extends z.ZodTyp
         auth,
       };
       const out = await handler(args);
+      if (out instanceof Response) {
+        // A non-JSON body (CSV export): passed through, still never cached.
+        out.headers.set("Cache-Control", NO_STORE["Cache-Control"]);
+        return out;
+      }
       return out instanceof Reply ? json(out.body, out.status) : json(out);
     } catch (e) {
       if (e instanceof NotFoundError) return json({ error: e.message }, 404);

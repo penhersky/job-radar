@@ -21,6 +21,8 @@ import { POST as postConfig } from "./sources/[id]/config/route";
 import { POST as detect } from "./sources/[id]/detect/route";
 import { PATCH as patchSource } from "./sources/[id]/route";
 import { POST as testSource } from "./sources/[id]/test/route";
+import { GET as exportApplications } from "./export/applications/route";
+import { GET as exportJobs } from "./export/jobs/route";
 import { PUT as putSetting } from "./settings/[key]/route";
 import { GET as getSettings } from "./settings/route";
 import { POST as telegramTest } from "./settings/telegram-test/route";
@@ -203,6 +205,42 @@ describe.skipIf(!testDatabaseUrl())("write + inline + config API routes (TEST_DA
     session.email = null;
     expect((await call(telegramTest, "POST", "/x")).status).toBe(401);
     expect((await call(putSetting, "PUT", "/x", { params: { key: "candidate" }, body: { markdown: "" } })).status).toBe(401);
+  });
+
+  it("CSV exports: BOM, quoted fields, Kyiv times, extra columns, filters; 401 without a session", async () => {
+    const raw = async (handler: Handler, path: string) => {
+      const res = await handler(new Request(`http://localhost${path}`), { params: Promise.resolve({}) });
+      return { res, text: new TextDecoder("utf-8", { ignoreBOM: true }).decode(await res.arrayBuffer()) };
+    };
+    await t.db.insert(schema.applications).values({
+      appliedOn: "2026-11-02",
+      companyName: "Київ Labs, Inc",
+      position: 'Dev "Senior"',
+      status: "rejected",
+      extra: { "Rejected on": "05.11.2026" },
+    });
+    const jobs = await raw(exportJobs, "/api/export/jobs");
+    expect(jobs.res.status).toBe(200);
+    expect(jobs.res.headers.get("content-type")).toBe("text/csv; charset=utf-8");
+    expect(jobs.res.headers.get("content-disposition")).toMatch(/^attachment; filename="jobs-\d{4}-\d{2}-\d{2}\.csv"$/);
+    expect(jobs.res.headers.get("cache-control")).toContain("no-store");
+    expect(jobs.text.startsWith("\uFEFF\"Company\",\"Title\"")).toBe(true);
+    const jobLines = jobs.text.trim().split("\r\n");
+    expect(jobLines).toHaveLength(1 + 3);
+    expect(jobLines[1]).toContain('"2026-11-27 07:23"');
+
+    const apps = await raw(exportApplications, "/api/export/applications?status=rejected");
+    const appLines = apps.text.trim().split("\r\n");
+    expect(appLines[0]!.endsWith('"Notes","Rejected on"')).toBe(true);
+    expect(appLines).toHaveLength(2);
+    expect(appLines[1]).toContain('"Київ Labs, Inc"');
+    expect(appLines[1]).toContain('"Dev ""Senior"""');
+    expect(appLines[1]).toContain('"05.11.2026"');
+    expect((await raw(exportJobs, "/api/export/jobs?page=2")).res.status).toBe(400);
+
+    session.email = null;
+    expect((await raw(exportJobs, "/api/export/jobs")).res.status).toBe(401);
+    expect((await raw(exportApplications, "/api/export/applications")).res.status).toBe(401);
   });
 
   it("companies: create (201, with source), duplicate (409), patch, bad URL (400)", async () => {

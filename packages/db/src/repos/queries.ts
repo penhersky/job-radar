@@ -231,6 +231,16 @@ export async function listJobs(db: DbOrTx, q: JobListQuery = {}) {
 }
 export type JobListItem = Awaited<ReturnType<typeof listJobs>>["items"][number];
 
+/** Every job matching the filters, unpaged (CSV export). Stored jobs are only matching ones, so this stays small. */
+export async function listJobsForExport(db: DbOrTx, q: Omit<JobListQuery, "page" | "pageSize"> = {}) {
+  return db
+    .select(jobListColumns)
+    .from(jobs)
+    .leftJoin(companies, eq(jobs.companyId, companies.id))
+    .where(jobWhere(q))
+    .orderBy(...JOB_ORDER[q.sort ?? "firstSeen"]);
+}
+
 /** The full job, plus the id of the application linked to it (if any). */
 export async function getJob(db: DbOrTx, id: string) {
   const [job] = await db

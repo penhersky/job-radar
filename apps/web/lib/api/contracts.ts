@@ -58,6 +58,9 @@ export const JobsQuery = z
   })
   .strict();
 
+/** CSV export of jobs: the /jobs filters without paging; `state` defaults to all. */
+export const JobsExportQuery = JobsQuery.omit({ page: true, pageSize: true });
+
 export const RunsQuery = z.object({ limit: int(1, 200).optional() }).strict();
 
 const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "must be a YYYY-MM-DD date");

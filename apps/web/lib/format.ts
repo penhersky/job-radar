@@ -21,6 +21,19 @@ export function kyivToday(now: Date): string {
   return new Intl.DateTimeFormat("en-CA", { timeZone: TIME_ZONE, year: "numeric", month: "2-digit", day: "2-digit" }).format(now);
 }
 
+/** "2026-11-27 07:23" in Kyiv (CSV exports: sortable and read as a date by spreadsheets). */
+export function kyivDateTime(d: Date | string | number): string {
+  return new Intl.DateTimeFormat("sv-SE", {
+    timeZone: TIME_ZONE,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  }).format(toDate(d));
+}
+
 /** "27 Nov 2026" in Kyiv. Accepts YYYY-MM-DD dates too. */
 export function formatDate(d: Date | string): string {
   const date = typeof d === "string" && /^\d{4}-\d{2}-\d{2}$/.test(d) ? new Date(`${d}T12:00:00Z`) : toDate(d);
