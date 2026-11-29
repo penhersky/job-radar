@@ -55,5 +55,6 @@ scoring:
   maxCallsPerRun: 40
 
 notify:
+  enabled: true
   notifyWhenEmpty: false
   timezone: Europe/Kyiv

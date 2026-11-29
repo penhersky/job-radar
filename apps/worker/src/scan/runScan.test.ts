@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { eq } from "drizzle-orm";
 import type { RawJob } from "@job-radar/core";
 import { createHttpClient, silentLogger, SourceError, type AdapterRegistry } from "@job-radar/adapters";
-import { ensureOwnerSource, getSourceRef, schema, upsertApplication, upsertCompanyByName, withScanLock } from "@job-radar/db";
+import { ensureOwnerSource, getProfile, getSourceRef, schema, upsertApplication, upsertCompanyByName, upsertSetting, withScanLock } from "@job-radar/db";
 import { seedSettings } from "@job-radar/db/seed-settings";
 import { createTestDb, testDatabaseUrl, type TestDb } from "@job-radar/db/testing";
 import { runScan, type ScanOptions } from "./runScan";
@@ -258,6 +258,24 @@ describe.skipIf(!testDatabaseUrl())("runScan digest + applied matching (TEST_DAT
     expect(s.digestPreview![0]).toContain("Platform Engineer");
     expect(s.digestPreview![0]).not.toContain("AI Engineer");
     expect(await jobRow("lever:globex:6")).toBeUndefined();
+    jobs = before;
+  });
+
+  it("notify off (settings) sends nothing and leaves the jobs for later", async () => {
+    const profile = await getProfile(t.db);
+    await upsertSetting(t.db, "profile", { ...profile, notify: { ...profile.notify, enabled: false } });
+    const before = [...jobs];
+    jobs = [...jobs, { externalId: "8", title: "Platform Engineer", url: "https://jobs.lever.co/globex/8", location: "Remote" }];
+    const s = await scan();
+    expect(s.digest).toEqual({ sent: false, messages: 0, jobs: 0 });
+    expect((await jobRow("lever:globex:8"))?.notifiedAt).toBeNull();
+
+    await upsertSetting(t.db, "profile", profile);
+    const sentBefore = sent.length;
+    const again = await scan();
+    expect(sent).toHaveLength(sentBefore + 1);
+    expect(sent.at(-1)).toContain("Platform Engineer");
+    expect(again.digest?.sent).toBe(true);
     jobs = before;
   });
 

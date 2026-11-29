@@ -18,6 +18,7 @@ export const useSources = (q: Q<typeof api.sources.list>) => useQuery({ queryKey
 export const useSource = (id: string) => useQuery({ queryKey: qk.source(id), queryFn: () => api.sources.get(id) });
 export const useRuns = (q: Q<typeof api.runs.list>) => useQuery({ queryKey: qk.runs(q), queryFn: () => api.runs.list(q) });
 export const useRun = (id: string) => useQuery({ queryKey: qk.run(id), queryFn: () => api.runs.get(id) });
+export const useSettings = () => useQuery({ queryKey: qk.settings(), queryFn: api.settings.get });
 export const useApplications = (q: Q<typeof api.applications.list>) =>
   useQuery({ queryKey: qk.applications(q), queryFn: () => api.applications.list(q) });
 export const useApplication = (id: string | null) =>
@@ -135,5 +136,14 @@ export function useUpdateApplication() {
       errorToast("Couldn't save the application")(e);
     },
     onSettled: () => invalidateApplications(qc),
+  });
+}
+
+/** Save `profile` or `candidate`. Validation errors come back as an ApiError with `body.issues`. */
+export function useSaveSetting() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ key, value }: { key: "profile" | "candidate"; value: unknown }) => api.settings.put(key, value),
+    onSuccess: () => void qc.invalidateQueries({ queryKey: qk.settings() }),
   });
 }

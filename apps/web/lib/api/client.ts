@@ -121,5 +121,7 @@ export const api = {
   },
   settings: {
     get: () => get<ApiResponse<"GET /api/settings">>("/api/settings"),
+    put: (key: "profile" | "candidate", value: unknown) => send<ApiResponse<"PUT /api/settings/:key">>("PUT", `/api/settings/${key}`, value),
+    telegramTest: () => send<ApiResponse<"POST /api/settings/telegram-test">>("POST", "/api/settings/telegram-test"),
   },
 };

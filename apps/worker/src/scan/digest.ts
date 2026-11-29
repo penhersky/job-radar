@@ -5,7 +5,7 @@ import { renderDigest, type DigestMessage, type Notifier } from "@job-radar/noti
 import type { Logger } from "@job-radar/adapters";
 
 export interface DigestOutcome {
-  /** False when there was nothing to send (`notifyWhenEmpty: false`). */
+  /** False when there was nothing to send (`notifyWhenEmpty: false`) or notify is off (`notify.enabled: false`). */
   sent: boolean;
   messages: number;
   /** Jobs marked notified (listed + lower-scored). */
@@ -56,6 +56,11 @@ export async function sendDigest(
 ): Promise<DigestOutcome> {
   const sleep = deps.sleep ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)));
   const outcome: DigestOutcome = { sent: false, messages: 0, jobs: 0 };
+  if (!ctx.profile.notify.enabled) {
+    // Nothing is marked notified, so these jobs are sent once notify is switched back on.
+    deps.log.info({}, "digest: notify disabled in settings");
+    return outcome;
+  }
   try {
     const { messages, isEmpty } = await renderCurrentDigest(db, ctx);
     if (isEmpty && !ctx.profile.notify.notifyWhenEmpty) {

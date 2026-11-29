@@ -56,7 +56,8 @@ export function searchParamsToObject(sp: URLSearchParams): Record<string, string
 /** Personal data: never cache responses in browsers, CDNs or Netlify's edge. */
 const NO_STORE = { "Cache-Control": "private, no-store" };
 const json = (body: unknown, status = 200) => NextResponse.json(body, { status, headers: NO_STORE });
-const issues = (e: z.ZodError) => e.issues.map((i) => ({ path: i.path.join("."), message: i.message }));
+/** zod issues as `{ path: "a.b.2", message }` (the 400 body format). */
+export const zodIssues = (e: z.ZodError) => e.issues.map((i) => ({ path: i.path.join("."), message: i.message }));
 
 export interface RouteSpec<QS extends z.ZodType, BS extends z.ZodType> {
   query?: QS;
@@ -78,7 +79,7 @@ export function route<QS extends z.ZodType = typeof noQuery, BS extends z.ZodTyp
     if (!auth.ok) return json({ error: auth.error }, auth.status);
 
     const query = (spec.query ?? noQuery).safeParse(searchParamsToObject(new URL(req.url).searchParams));
-    if (!query.success) return json({ error: "invalid query", issues: issues(query.error) }, 400);
+    if (!query.success) return json({ error: "invalid query", issues: zodIssues(query.error) }, 400);
 
     let body: unknown = undefined;
     if (spec.body) {
@@ -89,7 +90,7 @@ export function route<QS extends z.ZodType = typeof noQuery, BS extends z.ZodTyp
         return json({ error: "invalid JSON body" }, 400);
       }
       const parsed = spec.body.safeParse(raw);
-      if (!parsed.success) return json({ error: "invalid body", issues: issues(parsed.error) }, 400);
+      if (!parsed.success) return json({ error: "invalid body", issues: zodIssues(parsed.error) }, 400);
       body = parsed.data;
     }
 

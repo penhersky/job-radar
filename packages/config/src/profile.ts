@@ -42,6 +42,8 @@ export const ProfileSchema = z.object({
     .prefault({}),
   notify: z
     .object({
+      /** Off: the scan sends no Telegram digest; jobs stay un-notified and go out once it's back on. */
+      enabled: z.boolean().default(true),
       notifyWhenEmpty: z.boolean().default(false),
       timezone: z.string().default("Europe/Kyiv"),
     })

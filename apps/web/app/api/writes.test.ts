@@ -21,6 +21,9 @@ import { POST as postConfig } from "./sources/[id]/config/route";
 import { POST as detect } from "./sources/[id]/detect/route";
 import { PATCH as patchSource } from "./sources/[id]/route";
 import { POST as testSource } from "./sources/[id]/test/route";
+import { PUT as putSetting } from "./settings/[key]/route";
+import { GET as getSettings } from "./settings/route";
+import { POST as telegramTest } from "./settings/telegram-test/route";
 import { GET as getTask } from "./tasks/[id]/route";
 import { GET as listTasks, POST as startTask } from "./tasks/route";
 
@@ -46,10 +49,19 @@ async function call(handler: Handler, method: string, path: string, opts: { para
 
 /** Network stand-in: the Ashby board API answers with the recorded fixture; GitHub dispatch answers 204. */
 const github = vi.hoisted(() => ({ calls: [] as { url: string; body: unknown }[], status: 204 }));
+const telegram = vi.hoisted(() => ({ calls: [] as unknown[], ok: true }));
 function fakeFetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
   const url = String(input instanceof Request ? input.url : input);
   if (url.startsWith("https://api.ashbyhq.com/posting-api/job-board/elevenlabs")) {
     return Promise.resolve(new Response(ASHBY, { status: 200, headers: { "content-type": "application/json" } }));
+  }
+  if (url.startsWith("https://api.telegram.org/")) {
+    telegram.calls.push(JSON.parse(String(init?.body)));
+    return Promise.resolve(
+      telegram.ok
+        ? new Response(JSON.stringify({ ok: true, result: {} }), { status: 200 })
+        : new Response(JSON.stringify({ ok: false, error_code: 401, description: "Unauthorized" }), { status: 401 }),
+    );
   }
   if (url.startsWith("https://api.github.com/")) {
     github.calls.push({ url, body: JSON.parse(String(init?.body)) });
@@ -148,6 +160,49 @@ describe.skipIf(!testDatabaseUrl())("write + inline + config API routes (TEST_DA
     expect((await call(getApplication, "GET", "/x", { params: { id } })).status).toBe(401);
     expect((await call(patchApplication, "PATCH", "/x", { params: { id }, body: { notes: "x" } })).status).toBe(401);
     expect((await call(createApplication, "POST", "/api/applications", { body: { jobId: id } })).status).toBe(401);
+  });
+
+  it("PUT /api/settings/profile validates regexes, saves, and GET returns it with defaults", async () => {
+    const before = (await call(getSettings, "GET", "/api/settings")).body.profile;
+    expect(before.notify.enabled).toBe(true);
+    const bad = structuredClone(before);
+    bad.filters.titles.include.push("(unclosed");
+    const r400 = await call(putSetting, "PUT", "/x", { params: { key: "profile" }, body: bad });
+    expect(r400.status).toBe(400);
+    expect(r400.body.issues).toEqual([expect.objectContaining({ path: `filters.titles.include.${before.filters.titles.include.length}`, message: expect.stringContaining("invalid regex") })]);
+
+    const next = structuredClone(before);
+    next.filters.titles.exclude = [...next.filters.titles.exclude, "\\bintern\\b"];
+    next.notify.enabled = false;
+    const ok = await call(putSetting, "PUT", "/x", { params: { key: "profile" }, body: next });
+    expect(ok).toMatchObject({ status: 200, body: { ok: true, updatedAt: expect.any(String) } });
+    const after = (await call(getSettings, "GET", "/api/settings")).body.profile;
+    expect(after.filters.titles.exclude.at(-1)).toBe("\\bintern\\b");
+    expect(after.notify.enabled).toBe(false);
+
+    expect((await call(putSetting, "PUT", "/x", { params: { key: "candidate" }, body: { markdown: "# Me" } })).status).toBe(200);
+    expect((await call(getSettings, "GET", "/api/settings")).body.candidate).toEqual({ markdown: "# Me" });
+    expect((await call(putSetting, "PUT", "/x", { params: { key: "candidate" }, body: { md: 1 } })).status).toBe(400);
+    expect((await call(putSetting, "PUT", "/x", { params: { key: "secrets" }, body: {} })).status).toBe(404);
+    await call(putSetting, "PUT", "/x", { params: { key: "profile" }, body: before });
+  });
+
+  it("POST /api/settings/telegram-test: 503 without env, sends with it, 502 when Telegram refuses", async () => {
+    vi.stubEnv("TELEGRAM_BOT_TOKEN", "");
+    vi.stubEnv("TELEGRAM_CHAT_ID", "");
+    expect((await call(telegramTest, "POST", "/x")).status).toBe(503);
+    vi.stubEnv("TELEGRAM_BOT_TOKEN", "123456:abcdefghijklmnopqrstuvwxyz");
+    vi.stubEnv("TELEGRAM_CHAT_ID", "42");
+    expect(await call(telegramTest, "POST", "/x")).toEqual({ status: 200, body: { ok: true } });
+    expect(telegram.calls.at(-1)).toMatchObject({ chat_id: "42", text: expect.stringContaining("Test message") });
+    telegram.ok = false;
+    const refused = await call(telegramTest, "POST", "/x");
+    telegram.ok = true;
+    expect(refused.status).toBe(502);
+    expect(refused.body.error).not.toContain("abcdefghij");
+    session.email = null;
+    expect((await call(telegramTest, "POST", "/x")).status).toBe(401);
+    expect((await call(putSetting, "PUT", "/x", { params: { key: "candidate" }, body: { markdown: "" } })).status).toBe(401);
   });
 
   it("companies: create (201, with source), duplicate (409), patch, bad URL (400)", async () => {

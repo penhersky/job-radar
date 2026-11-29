@@ -15,6 +15,7 @@ import type {
   WorkerTask,
 } from "@job-radar/db";
 import type { Proposal } from "@job-radar/adapters";
+import type { Candidate, Profile } from "@job-radar/config";
 
 const list = <T extends z.ZodType>(item: T) => z.union([item, z.array(item)]).transform((v) => (Array.isArray(v) ? v : [v]));
 const bool = z.enum(["true", "false"]).transform((v) => v === "true");
@@ -220,7 +221,9 @@ export interface ApiResponses {
   "GET /api/runs/:id": RunDetail;
   "GET /api/applications": { items: ApplicationListItem[] };
   "GET /api/applications/:id": ApplicationRow;
-  "GET /api/settings": { profile: unknown; candidate: unknown; updatedAt: Record<string, Date> };
+  "GET /api/settings": { profile: Profile | null; candidate: Candidate | null; updatedAt: Record<string, Date> };
+  "PUT /api/settings/:key": { ok: true; updatedAt: Date };
+  "POST /api/settings/telegram-test": { ok: true };
   "PATCH /api/jobs/:id": { ok: true };
   "POST /api/jobs/triage": { updated: number };
   "POST /api/applications": { id: string };

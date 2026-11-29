@@ -20,6 +20,22 @@ export async function upsertSetting(db: DbOrTx, key: SettingKey, value: unknown)
   await db.insert(settings).values({ key, value }).onConflictDoUpdate({ target: settings.key, set: { value, updatedAt: new Date() } });
 }
 
+const SETTING_SCHEMAS = { profile: ProfileSchema, candidate: CandidateSchema } as const;
+
+/**
+ * Settings page → save. The value is parsed with its schema (defaults filled in) before it's stored;
+ * an invalid value throws the ZodError (route handlers validate first and answer 400).
+ */
+export async function saveSetting(db: DbOrTx, key: SettingKey, value: unknown): Promise<{ updatedAt: Date }> {
+  const parsed: unknown = SETTING_SCHEMAS[key].parse(value);
+  const [row] = await db
+    .insert(settings)
+    .values({ key, value: parsed })
+    .onConflictDoUpdate({ target: settings.key, set: { value: parsed, updatedAt: new Date() } })
+    .returning({ updatedAt: settings.updatedAt });
+  return { updatedAt: row!.updatedAt };
+}
+
 /** settings.profile, validated. Throws if missing (run `pnpm db:seed`) or invalid. */
 export async function getProfile(db: DbOrTx): Promise<Profile> {
   const raw = await getSettingRaw(db, "profile");
