@@ -104,6 +104,8 @@ export function checkConfigSafety(adapter: AdapterType, config: unknown, sourceU
         continue;
       }
       if (typeof v === "string" && isUrlKey(key)) {
+        // A json config's fields.url is a dot path ("absoluteUrl") unless it's a template ("https://…/{slug}").
+        if (p.length === 2 && p[0] === "fields" && key === "url" && !/^https?:/i.test(v)) continue;
         const problem = hostProblem(v, sourceDomain);
         if (problem) issues.push({ path: p.join("."), message: problem });
         continue;

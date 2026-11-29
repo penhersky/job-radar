@@ -8,9 +8,11 @@ import { smartrecruiters } from "./ats/smartrecruiters";
 import { workable } from "./ats/workable";
 import { workday } from "./ats/workday";
 import { SourceError } from "./errors";
+import { html } from "./generic/html";
+import { json } from "./generic/json";
 import type { Adapter, FetchContext } from "./types";
 
-/** Non-browser adapters. The browser adapter lives behind @job-radar/adapters/browser (M4). */
+/** Non-browser adapters. The browser adapter registers itself from @job-radar/adapters/browser (worker only). */
 const ADAPTERS: Partial<Record<AdapterType, Adapter<never>>> = {
   ashby: ashby as Adapter<never>,
   lever: lever as Adapter<never>,
@@ -20,6 +22,8 @@ const ADAPTERS: Partial<Record<AdapterType, Adapter<never>>> = {
   smartrecruiters: smartrecruiters as Adapter<never>,
   recruitee: recruitee as Adapter<never>,
   rippling: rippling as Adapter<never>,
+  json: json as Adapter<never>,
+  html: html as Adapter<never>,
 };
 
 export type AdapterRegistry = Partial<Record<AdapterType, Adapter<never>>>;

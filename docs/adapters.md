@@ -156,7 +156,13 @@ const JsonConfig = z.object({
   }),
 });
 ```
-Write a small resolver for dot paths and `{field}` templates. Don't use `eval` or JSONPath libraries that execute expressions.
+Implemented in `packages/adapters/src/generic/` (`paths.ts`, `json.ts`): a small resolver for dot paths and `{field}` templates. No `eval`, no JSONPath; only own properties are read.
+- Dot paths go through object keys; a numeric segment indexes an array (`offices.0.name`). `itemsPath: ""` means the response itself is the array.
+- `fields.url` is a dot path to a full URL in the item, or a template whose `{path}` placeholders are resolved with the same dot paths (values URL-encoded). A relative URL from a dot path is resolved against the request URL.
+- `remote`: a boolean → `isRemote`, a string → workplace hint. `postedAt`: a date string or an epoch (seconds or ms).
+- Paging stops at a short or empty page, at `maxJobs`, at 50 pages, or when a page brings no new URLs (an endpoint that ignores the paging param). For `page` paging, "short" means shorter than the first page.
+- Items without a title or URL are kept empty, so `validateExtraction` counts them and a wrong path fails validation instead of silently shrinking the list. A non-array `itemsPath` is a `schema` error.
+- These conventions are promised to the external config generator (`docs/claude-project/knowledge/config-reference.md`); keep the two in sync.
 
 ### html
 For server-rendered job lists.
@@ -173,13 +179,13 @@ const HtmlConfig = z.object({
   pagination: z.object({ nextSelector: z.string(), maxPages: z.number().max(10) }).optional(),
 });
 ```
-Resolve relative URLs against the page URL.
+Resolve relative URLs against the page URL. Field text is collapsed to one line; a bad selector is a `schema` error. Next-page links come from the page itself, so they are followed only on the config URL's own registrable domain, and never twice. The extraction (`extractHtml(html, config, pageUrl)` in `src/generic/html.ts`) is shared with the browser adapter.
 
 ### browser
 The same config as `html`, plus `waitForSelector: string`, an optional `scrollToBottom: boolean`, and `timeoutMs` (default 30,000). Render with Playwright Chromium (one shared browser per run, a new context per source, and images, fonts and media blocked), then extract with the `html` logic from `page.content()`.
 
 ### Safety for every config (`packages/adapters/src/safety.ts`, `checkConfigSafety`)
-- Every string under a key named `url`, `*Url` or `href` (at any depth) must be on the same **registrable domain** as the source URL (`tldts`, no network) or a known job-board host (`KNOWN_JOB_HOSTS`: Ashby, Lever, Greenhouse, Workable, Workday, SmartRecruiters, Recruitee, Rippling, Teamtailor, Personio, BambooHR, Breezy, Factorial, Pinpoint, Jobvite, iCIMS). Otherwise reject the config. Without a source URL only known job-board hosts pass.
+- Every string under a key named `url`, `*Url` or `href` (at any depth) must be on the same **registrable domain** as the source URL (`tldts`, no network) or a known job-board host (`KNOWN_JOB_HOSTS`: Ashby, Lever, Greenhouse, Workable, Workday, SmartRecruiters, Recruitee, Rippling, Teamtailor, Personio, BambooHR, Breezy, Factorial, Pinpoint, Jobvite, iCIMS). Otherwise reject the config. Without a source URL only known job-board hosts pass. Exception: a `json` config’s `fields.url` is checked only when it is a template (starts with `http`); otherwise it is a dot path such as `absoluteUrl`.
 - URLs must not contain credentials (`user:pass@`).
 - ATS configs name a board, not a URL: `board` / `site` / `token` / `account` / `companyId` / `company` must be plain slugs (`[A-Za-z0-9._-]`), so they can't steer the request path.
 - No credential headers in any `headers` object: `Cookie`, `Authorization`, `Proxy-Authorization`, and names containing `api-key`, `token`, `secret`, `session` or `auth` (case-insensitive).

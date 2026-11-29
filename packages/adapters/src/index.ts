@@ -21,6 +21,10 @@ export { WorkdayConfig } from "./ats/workday";
 export { SmartRecruitersConfig } from "./ats/smartrecruiters";
 export { RecruiteeConfig } from "./ats/recruitee";
 export { RipplingConfig } from "./ats/rippling";
+export { JsonConfig } from "./generic/json";
+export { HtmlConfig, FieldSel, extractHtml, isSameSite, type Extraction, type ExtractResult } from "./generic/html";
+export { BrowserConfig } from "./generic/browserConfig";
+export { resolvePath, renderTemplate } from "./generic/paths";
 export { checkConfigSafety, KNOWN_JOB_HOSTS, type ConfigIssue } from "./safety";
 export {
   proposeConfig,
