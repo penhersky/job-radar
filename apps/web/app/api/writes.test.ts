@@ -2,6 +2,9 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { BrowserConfig, checkConfigSafety, defaultRegistry } from "@job-radar/adapters";
+import { ConfigEnvelope } from "@job-radar/config";
+import type { AdapterType } from "@job-radar/core";
 import { ensureOwnerSource, insertNewJobs, schema, upsertCompanyByName, type Db } from "@job-radar/db";
 import { seedSettings } from "@job-radar/db/seed-settings";
 import { createTestDb, testDatabaseUrl, type TestDb } from "@job-radar/db/testing";
@@ -194,9 +197,23 @@ describe.skipIf(!testDatabaseUrl())("write + inline + config API routes (TEST_DA
     const r = await call(configSchema, "GET", "/api/config/schema");
     expect(r.status).toBe(200);
     expect(r.body.envelope).toMatchObject({ type: "object", required: expect.arrayContaining(["version", "adapter", "config"]) });
-    expect(Object.keys(r.body.adapters)).toEqual(expect.arrayContaining(["ashby", "lever", "greenhouse"]));
+    const all = ["ashby", "lever", "greenhouse", "workable", "workday", "smartrecruiters", "recruitee", "rippling", "json", "html", "browser"];
+    expect(Object.keys(r.body.adapters).sort()).toEqual([...all].sort());
     expect(r.body.adapters.ashby).toMatchObject({ type: "object", properties: { board: { type: "string" } } });
+    expect(r.body.adapters.browser).toMatchObject({ required: expect.arrayContaining(["url", "waitForSelector", "itemSelector", "fields"]) });
     expect(r.body.guidelines).toContain("stable selectors");
+  });
+
+  it("every /api/config/schema example is a valid envelope for its adapter, safe for its own host", async () => {
+    const r = await call(configSchema, "GET", "/api/config/schema");
+    const examples = r.body.examples as Record<string, { adapter: AdapterType; config: unknown }>;
+    expect(Object.keys(examples)).toEqual(expect.arrayContaining(["json", "html", "browser"]));
+    for (const [name, ex] of Object.entries(examples)) {
+      expect(ConfigEnvelope.safeParse(ex).success, name).toBe(true);
+      const schema = ex.adapter === "browser" ? BrowserConfig : defaultRegistry[ex.adapter]!.configSchema;
+      expect(schema.safeParse(ex.config).success, name).toBe(true);
+      expect(checkConfigSafety(ex.adapter, ex.config, "https://acme.dev/careers"), name).toEqual([]);
+    }
   });
 
   it("tasks: start dispatches the workflow; duplicates return the running task; a GitHub error fails it", async () => {
