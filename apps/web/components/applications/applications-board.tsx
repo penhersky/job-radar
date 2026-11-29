@@ -4,7 +4,6 @@ import { useState } from "react";
 import {
   DndContext,
   DragOverlay,
-  KeyboardSensor,
   PointerSensor,
   TouchSensor,
   useDraggable,
@@ -97,8 +96,9 @@ function Column({ status, items, onMove }: { status: AppStatus; items: Applicati
 }
 
 /**
- * Kanban by status. Dragging a card to another column (mouse, touch or keyboard) saves the new
- * status optimistically; each card's menu does the same without dragging.
+ * Kanban by status. Dragging a card to another column (mouse, or touch after a short press) saves
+ * the new status optimistically. Each card's "Move to" menu does the same without dragging, which
+ * is the keyboard path: Enter on a card opens the drawer instead of starting a drag.
  */
 export function ApplicationsBoard({ items, statuses }: { items: readonly ApplicationItem[]; statuses?: readonly AppStatus[] }) {
   const update = useUpdateApplication();
@@ -106,7 +106,6 @@ export function ApplicationsBoard({ items, statuses }: { items: readonly Applica
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
     useSensor(TouchSensor, { activationConstraint: { delay: 250, tolerance: 6 } }),
-    useSensor(KeyboardSensor),
   );
   const groups = groupByStatus(items);
   const columns = statuses?.length ? APP_STATUS_ORDER.filter((s) => statuses.includes(s)) : APP_STATUS_ORDER;

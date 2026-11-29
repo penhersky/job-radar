@@ -48,7 +48,23 @@ export function ApplicationsTable({ items }: { items: readonly ApplicationItem[]
     return helper.columns([
       helper.display({ id: "appliedOn", header: head("Applied", "appliedOn"), cell: ({ row }) => <span className="whitespace-nowrap">{date(row.original.appliedOn)}</span> }),
       helper.display({ id: "company", header: head("Company", "company"), cell: ({ row }) => row.original.companyName }),
-      helper.display({ id: "position", header: head("Position", "position"), cell: ({ row }) => <span className="font-medium">{row.original.position}</span> }),
+      helper.display({
+        id: "position",
+        header: head("Position", "position"),
+        // A real button, so the row opens from the keyboard too (the row click is a mouse shortcut).
+        cell: ({ row }) => (
+          <button
+            type="button"
+            className="text-left font-medium underline-offset-4 hover:underline"
+            onClick={(e) => {
+              e.stopPropagation();
+              openApplication(row.original.id);
+            }}
+          >
+            {row.original.position}
+          </button>
+        ),
+      }),
       helper.display({ id: "status", header: head("Status", "status"), cell: ({ row }) => <StatusChip status={row.original.status} /> }),
       helper.display({ id: "followUp", header: head("Follow up", "followUp"), cell: ({ row }) => (row.original.needFollowUp ? <BellRing aria-label="Needs follow-up" className="size-4 text-amber-600" /> : null) }),
       helper.display({ id: "verdict", header: head("Verdict", "verdict"), cell: ({ row }) => row.original.verdict ?? "–" }),
@@ -57,7 +73,7 @@ export function ApplicationsTable({ items }: { items: readonly ApplicationItem[]
       helper.display({ id: "techInterviewDate", header: head("Tech interview", "techInterviewDate"), cell: ({ row }) => <span className="whitespace-nowrap">{date(row.original.techInterviewDate)}</span> }),
       helper.display({ id: "targetSalary", header: head("Salary", "targetSalary"), cell: ({ row }) => row.original.targetSalary ?? "–" }),
     ]);
-  }, [sort, dir, set]);
+  }, [sort, dir, set, openApplication]);
   const table = useTable({ features, columns, data: rows, getRowId: (r) => r.id });
 
   return (
