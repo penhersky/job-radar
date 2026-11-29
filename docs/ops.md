@@ -31,7 +31,7 @@ On push and PR: install → `turbo run typecheck lint test`. On push to main: al
 ### `scan.yml`: daily cron
 - `schedule: cron "23 5 * * *"` (07:23 Kyiv in winter, 08:23 in summer) and `workflow_dispatch` (inputs: `source`, `dry_run`, `include_broken`) for runs from GitHub itself.
 - Steps: checkout → pnpm setup → node 22 with cache → `pnpm install --frozen-lockfile` → `pnpm worker scan --trigger cron` (`manual_gh` for a dispatch, plus `--source`, `--dry-run`, `--include-broken` from the inputs).
-- From M4 (browser adapter): cache `~/.cache/ms-playwright` and `pnpm --filter @job-radar/worker exec playwright install --with-deps chromium` before the scan. The step is a comment in `scan.yml` until the worker depends on Playwright.
+- Chromium (browser adapter): `scan.yml`, `task.yml` and the `browser-smoke` job in `ci.yml` use `.github/actions/setup-chromium`. It caches `~/.cache/ms-playwright` per `playwright-core` version and runs `pnpm --filter @job-radar/adapters exec playwright-core install --with-deps --only-shell chromium` on a miss (`install-deps chromium` on a hit, for the system libraries). The worker launches Chromium only when a browser source runs. Locally: the same command without `--with-deps` (Windows and macOS don't need it); `pnpm --filter @job-radar/adapters test:browser` runs the real-Chromium smoke test.
 - A run with notify validates `TELEGRAM_*` and `APP_URL` before scanning; missing secrets fail the run immediately.
 - `concurrency: { group: job-radar-scan, cancel-in-progress: false }`, `timeout-minutes: 20`.
 

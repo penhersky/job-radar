@@ -11,12 +11,14 @@
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "test": "vitest run",
-    "fixture": "tsx scripts/record-fixture.ts"
+    "fixture": "tsx scripts/record-fixture.ts",
+    "test:browser": "vitest run --config vitest.browser.config.ts"
   },
   "dependencies": {
     "@job-radar/config": "workspace:*",
     "@job-radar/core": "workspace:*",
     "cheerio": "^1.2.0",
+    "playwright-core": "^1.65.1",
     "tldts": "^7.6.2",
     "zod": "^4.6.7"
   },

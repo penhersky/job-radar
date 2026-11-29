@@ -182,7 +182,12 @@ const HtmlConfig = z.object({
 Resolve relative URLs against the page URL. Field text is collapsed to one line; a bad selector is a `schema` error. Next-page links come from the page itself, so they are followed only on the config URL's own registrable domain, and never twice. The extraction (`extractHtml(html, config, pageUrl)` in `src/generic/html.ts`) is shared with the browser adapter.
 
 ### browser
-The same config as `html`, plus `waitForSelector: string`, an optional `scrollToBottom: boolean`, and `timeoutMs` (default 30,000). Render with Playwright Chromium (one shared browser per run, a new context per source, and images, fonts and media blocked), then extract with the `html` logic from `page.content()`.
+The same config as `html`, plus `waitForSelector: string`, an optional `scrollToBottom: boolean`, and `timeoutMs` (default 30,000, max 90,000). Render with Playwright Chromium (one shared browser per run, a new context per source, and images, fonts and media blocked), then extract with the `html` logic from `page.content()`.
+- Code: `BrowserConfig` (pure zod) is in the main entry, so the web app validates it and `/api/config/schema` publishes it. The adapter and `createBrowserPool` live behind `@job-radar/adapters/browser` (worker only; `playwright-core`, imported lazily). `withBrowser(defaultRegistry)` is the worker's registry.
+- Pool: the Chromium headless shell launches on the first page request. Each source gets a fresh context with the polite UA, service workers blocked, and requests to IP-literal or private hosts aborted. Closing the page closes its context.
+- Per page: `goto` (`domcontentloaded`) → `waitForSelector` (state `attached`) → optional scroll until the height stops growing (≤ ~8 s) → `extractHtml`. `pagination.nextSelector` navigates the same page, same site only.
+- Errors: navigation timeout → `timeout`; HTTP 401/403/429/451 → `blocked`, other ≥ 400 → `http`; `waitForSelector` not found in time → `parse`; the source budget (120 s) closes the page → `timeout`.
+- The HTTP client's per-host limit doesn't cover the page's own sub-requests; there is one page per source at a time.
 
 ### Safety for every config (`packages/adapters/src/safety.ts`, `checkConfigSafety`)
 - Every string under a key named `url`, `*Url` or `href` (at any depth) must be on the same **registrable domain** as the source URL (`tldts`, no network) or a known job-board host (`KNOWN_JOB_HOSTS`: Ashby, Lever, Greenhouse, Workable, Workday, SmartRecruiters, Recruitee, Rippling, Teamtailor, Personio, BambooHR, Breezy, Factorial, Pinpoint, Jobvite, iCIMS). Otherwise reject the config. Without a source URL only known job-board hosts pass. Exception: a `json` config’s `fields.url` is checked only when it is a template (starts with `http`); otherwise it is a dot path such as `absoluteUrl`.
@@ -212,8 +217,8 @@ The UI paste box also accepts a bare config object if the adapter is chosen in a
 
 ### `proposeConfig` (`packages/adapters/src/proposeConfig.ts`, no Playwright import)
 `proposeConfig({ source, adapter, config }, ctx) → Promise<Proposal>`
-1. Safety checks on the raw config, so a foreign host or credential header is rejected with a clear message even for an adapter that doesn't exist yet. A `browser` config stops here with `{ ok: null, needsWorkerTest: true }`.
-2. Look the adapter up in the registry → `configSchema.safeParse(config)`. Schema errors are returned with their paths. Then the safety checks run again on the parsed config (defaults included).
+1. Safety checks on the raw config, so a foreign host or credential header is rejected with a clear message even for an adapter that doesn't exist yet.
+2. Look the adapter up in the registry → `configSchema.safeParse(config)`. Schema errors are returned with their paths. Then the safety checks run again on the parsed config (defaults included). A `browser` config is checked against `BrowserConfig` (main entry) and then stops with `{ ok: null, needsWorkerTest: true }`, unless the context has a browser and a registry with the browser adapter (the worker: `test_source`, `sources:set-config`).
 3. Test run: `fetchJobs` → `normalize` → `validateExtraction` in setup mode (≥ 1 job). A failing run is reported as an error, not thrown.
 4. Return `{ ok, errors: {path, message}[], adapter, config (parsed, with defaults), preview: first 20 normalized jobs, count, validation, matching?, needsWorkerTest? }`. With `ctx.filters`, each preview job carries its rule-filter result and `matching` counts pass / review / reject.
 It **never writes**. Saving is `sourcesRepo.saveConfig(id, adapter, config, "external", notes)`: sets `adapter`, `adapter_config`, `config_origin = external`, `status = ok`, `consecutive_failures = 0`, `last_error = null`. Callers save only a proposal with `ok = true`.

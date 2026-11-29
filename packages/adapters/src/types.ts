@@ -10,8 +10,21 @@ export interface Logger {
 
 export const silentLogger: Logger = { debug() {}, info() {}, warn() {} };
 
-/** Playwright page handle (M4; only the browser adapter uses it). */
-export type BrowserPage = unknown;
+/**
+ * The slice of a Playwright page the browser adapter uses. Structural, so the main entry carries
+ * no Playwright types and tests can fake it. Comes from `@job-radar/adapters/browser` (worker only).
+ */
+export interface BrowserPage {
+  /** Resolves with the main response (null for same-document navigations). */
+  goto(url: string, opts: { timeout: number; waitUntil: "domcontentloaded" | "load" }): Promise<{ status(): number } | null>;
+  waitForSelector(selector: string, opts: { timeout: number; state: "attached" }): Promise<unknown>;
+  /** Runs a script string in the page (strings keep DOM types out of this Node package). */
+  evaluate(script: string): Promise<unknown>;
+  content(): Promise<string>;
+  url(): string;
+  /** Closes the page and its browser context. */
+  close(): Promise<void>;
+}
 
 export interface FetchContext {
   http: HttpClient;

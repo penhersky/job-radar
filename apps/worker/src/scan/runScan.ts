@@ -47,7 +47,9 @@ import {
   type RunCounters,
   type SourceRow,
 } from "@job-radar/db";
+import { createBrowserPool, type BrowserPool } from "@job-radar/adapters/browser";
 import type { Notifier } from "@job-radar/notify";
+import { sourceBudgetMs, workerRegistry } from "../browser";
 import { renderCurrentDigest, sendDigest, type DigestOutcome } from "./digest";
 
 export type ScanTrigger = "cron" | "ui" | "manual_gh" | "local";
@@ -68,9 +70,12 @@ export interface ScanDeps {
   now?: () => Date;
   /** Defaults to a client built from settings.profile.fetch. */
   http?: HttpClient;
+  /** Defaults to every adapter, the browser one included. */
   registry?: AdapterRegistry;
-  /** Per-source budget (docs/pipeline.md step 3). */
+  /** Per-source budget override (default 60 s, 120 s for browser sources; docs/pipeline.md step 3). */
   sourceTimeoutMs?: number;
+  /** Chromium for browser sources. Default: a lazy pool (launched only if a browser source runs), closed at the end. */
+  browserPool?: BrowserPool;
   /** Telegram (or a fake). Without it, a real run skips the digest. */
   notifier?: Notifier;
   /** Base for the digest's links (APP_URL). */
@@ -112,7 +117,6 @@ export interface ScanSummary {
 const RETENTION_DAYS = 90;
 /** Unconfigured sources whose detection failed are retried by scans after this many days. */
 const DETECT_RETRY_DAYS = 7;
-const DEFAULT_SOURCE_TIMEOUT_MS = 60_000;
 
 const emptyCounters = (): RunCounters => ({
   sourcesTotal: 0,
@@ -160,8 +164,11 @@ async function scanUnlocked(opts: ScanOptions, deps: ScanDeps): Promise<ScanSumm
     createHttpClient({ timeoutMs: profile.fetch.timeoutMs, maxConcurrency: profile.fetch.concurrency });
   const runId = write ? await startRun(db, { trigger: opts.trigger, taskId: opts.taskId ?? null, now }) : null;
   const limit = new Semaphore(profile.fetch.concurrency);
+  const pool = deps.browserPool ?? createBrowserPool({ log });
+  const registry = deps.registry ?? workerRegistry;
   const fetchCtx = (signal: AbortSignal) => ({
     http,
+    browser: () => pool.newPage(),
     log,
     signal,
     searchTerms: profile.filters.titles.searchTerms,
@@ -183,7 +190,7 @@ async function scanUnlocked(opts: ScanOptions, deps: ScanDeps): Promise<ScanSumm
             log,
             ownerName: s.ownerName,
             registry: deps.registry,
-            signal: AbortSignal.timeout(deps.sourceTimeoutMs ?? DEFAULT_SOURCE_TIMEOUT_MS),
+            signal: AbortSignal.timeout(sourceBudgetMs(null, deps.sourceTimeoutMs)),
             maxJobs: profile.fetch.maxJobsPerSource,
             searchTerms: profile.filters.titles.searchTerms,
           });
@@ -211,8 +218,8 @@ async function scanUnlocked(opts: ScanOptions, deps: ScanDeps): Promise<ScanSumm
           const started = performance.now();
           const ms = () => Math.round(performance.now() - started);
           try {
-            const signal = AbortSignal.timeout(deps.sourceTimeoutMs ?? DEFAULT_SOURCE_TIMEOUT_MS);
-            const raw = await runAdapter(source.adapter!, source.adapterConfig, fetchCtx(signal), deps.registry);
+            const signal = AbortSignal.timeout(sourceBudgetMs(source.adapter, deps.sourceTimeoutMs));
+            const raw = await runAdapter(source.adapter!, source.adapterConfig, fetchCtx(signal), registry);
             const check = validateExtraction(raw, { mode: "scan", maxJobs: profile.fetch.maxJobsPerSource });
             if (!check.ok) throw new SourceError("parse", `extraction looks wrong: ${check.errors.join("; ")}`);
             const { jobs } = normalizeJobs(raw, {
@@ -394,5 +401,7 @@ async function scanUnlocked(opts: ScanOptions, deps: ScanDeps): Promise<ScanSumm
       await finishRun(db, runId, { status: "failed", counters, error, finishedAt: new Date() }).catch(() => {});
     }
     throw e;
+  } finally {
+    if (!deps.browserPool) await pool.close();
   }
 }

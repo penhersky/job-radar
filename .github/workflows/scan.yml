@@ -49,9 +49,8 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
 
-      # M4 (browser adapter): cache ~/.cache/ms-playwright, then
-      #   pnpm --filter @job-radar/worker exec playwright install --with-deps chromium
-      # Not needed until the worker depends on Playwright.
+      # Chromium for browser sources (cached; launched only if a browser source runs).
+      - uses: ./.github/actions/setup-chromium
 
       - name: Scan
         env:

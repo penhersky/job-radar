@@ -7,6 +7,7 @@ import {
   type ExtractionValidation,
 } from "@job-radar/core";
 import { isSourceError } from "./errors";
+import { BrowserConfig } from "./generic/browserConfig";
 import { getAdapter, type AdapterRegistry } from "./registry";
 import { checkConfigSafety, type ConfigIssue } from "./safety";
 import type { FetchContext } from "./types";
@@ -48,7 +49,8 @@ export interface ProposeInput {
   config: unknown;
 }
 
-export interface ProposeContext extends Omit<FetchContext, "browser"> {
+export interface ProposeContext extends FetchContext {
+  /** Must contain `browser` (withBrowser) for browser configs to run here instead of `needsWorkerTest`. */
   registry?: AdapterRegistry;
   filters?: CompiledFilters;
   previewSize?: number;
@@ -65,13 +67,11 @@ export async function proposeConfig(input: ProposeInput, ctx: ProposeContext): P
   // 1. safety on the raw input first: a foreign host or credential header is rejected before anything else.
   const rawSafety = checkConfigSafety(input.adapter, input.config, input.source.url);
   if (rawSafety.length) return fail(rawSafety);
-  // Browser configs are schema-checked and test-run by the worker (M4 adapter).
-  if (input.adapter === "browser") return { ...base, ok: null, errors: [], needsWorkerTest: true };
-
-  // 2. schema
+  // 2. schema (the browser schema is in the main entry, so the web app gets path errors right away)
   const adapter = getAdapter(input.adapter, ctx.registry);
-  if (!adapter) return fail([{ path: "adapter", message: `no "${input.adapter}" adapter yet` }]);
-  const parsed = adapter.configSchema.safeParse(input.config);
+  const schema = adapter?.configSchema ?? (input.adapter === "browser" ? BrowserConfig : undefined);
+  if (!schema) return fail([{ path: "adapter", message: `no "${input.adapter}" adapter yet` }]);
+  const parsed = schema.safeParse(input.config);
   if (!parsed.success) {
     return fail(parsed.error.issues.map((i) => ({ path: i.path.join("."), message: i.message })));
   }
@@ -81,10 +81,15 @@ export async function proposeConfig(input: ProposeInput, ctx: ProposeContext): P
   const safety = checkConfigSafety(input.adapter, config, input.source.url);
   if (safety.length) return fail(safety, { config });
 
+  // A browser config needs Chromium: only the worker (browser registry + ctx.browser) runs it.
+  if (!adapter || (input.adapter === "browser" && !ctx.browser)) {
+    return { ...base, config, ok: null, errors: [], needsWorkerTest: true };
+  }
+
   // 4. test run
   let raw;
   try {
-    raw = (await adapter.fetchJobs(config, { ...ctx, browser: undefined })).slice(0, ctx.maxJobs);
+    raw = (await adapter.fetchJobs(config, ctx)).slice(0, ctx.maxJobs);
   } catch (e) {
     const message = isSourceError(e) ? `${e.kind}: ${e.message}` : `error: ${(e as Error).message}`;
     return fail([{ path: "", message: `test run failed: ${message}` }], { config });

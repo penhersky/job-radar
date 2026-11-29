@@ -1,0 +1,29 @@
+name: setup-chromium
+description: >
+  Chromium headless shell for the browser adapter (playwright-core), cached in ~/.cache/ms-playwright
+  per playwright-core version. Run after `pnpm install`.
+
+runs:
+  using: composite
+  steps:
+    - name: playwright-core version
+      id: pw
+      shell: bash
+      run: echo "version=$(node -p "require('./packages/adapters/node_modules/playwright-core/package.json').version")" >> "$GITHUB_OUTPUT"
+
+    - name: Cache Chromium
+      id: cache
+      uses: actions/cache@v4
+      with:
+        path: ~/.cache/ms-playwright
+        key: playwright-${{ runner.os }}-${{ steps.pw.outputs.version }}-shell
+
+    - name: Install Chromium and its system libraries
+      if: steps.cache.outputs.cache-hit != 'true'
+      shell: bash
+      run: pnpm --filter @job-radar/adapters exec playwright-core install --with-deps --only-shell chromium
+
+    - name: Install Chromium system libraries (browser cached)
+      if: steps.cache.outputs.cache-hit == 'true'
+      shell: bash
+      run: pnpm --filter @job-radar/adapters exec playwright-core install-deps chromium

@@ -4,6 +4,7 @@ import { compileFilters, type AdapterType } from "@job-radar/core";
 import { createHttpClient, proposeConfig } from "@job-radar/adapters";
 import { parsePastedConfig } from "@job-radar/config";
 import { getProfile, getSourceRef, saveSourceConfig } from "@job-radar/db";
+import { sourceBudgetMs, withBrowserPool, workerRegistry } from "../browser";
 import { withWorker } from "../context";
 import { formatTable } from "../table";
 
@@ -33,22 +34,23 @@ export async function setConfigCommand(id: string, o: { file: string; yes: boole
     const source = await getSourceRef(db, id);
     if (!source) throw new Error(`unknown source: ${id}`);
     const profile = await getProfile(db);
-    const proposal = await proposeConfig(
-      { source: { id: source.id, url: source.url, ownerName: source.ownerName }, adapter: envelope.adapter as AdapterType, config: envelope.config },
-      {
-        http: createHttpClient({ timeoutMs: profile.fetch.timeoutMs }),
-        log,
-        signal: AbortSignal.timeout(120_000),
-        searchTerms: profile.filters.titles.searchTerms,
-        maxJobs: profile.fetch.maxJobsPerSource,
-        filters: compileFilters(profile.filters),
-      },
+    const adapter = envelope.adapter as AdapterType;
+    // Local run: browser configs are rendered right here (needs Chromium installed).
+    const proposal = await withBrowserPool(log, (pool) =>
+      proposeConfig(
+        { source: { id: source.id, url: source.url, ownerName: source.ownerName }, adapter, config: envelope.config },
+        {
+          http: createHttpClient({ timeoutMs: profile.fetch.timeoutMs }),
+          browser: () => pool.newPage(),
+          log,
+          signal: AbortSignal.timeout(sourceBudgetMs(adapter)),
+          searchTerms: profile.filters.titles.searchTerms,
+          maxJobs: profile.fetch.maxJobsPerSource,
+          registry: workerRegistry,
+          filters: compileFilters(profile.filters),
+        },
+      ),
     );
-
-    if (proposal.needsWorkerTest) {
-      console.error("browser configs can't be tested yet: the browser adapter arrives in M4");
-      return 1;
-    }
     if (proposal.preview.length) {
       console.log(formatTable(proposal.preview.map((j) => ({ filter: j.filter ?? "", title: j.title, location: j.location ?? "", workplace: j.workplace })), ["filter", "title", "location", "workplace"], 60));
     }

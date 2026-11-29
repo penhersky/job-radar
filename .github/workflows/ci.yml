@@ -42,6 +42,19 @@ jobs:
         env:
           NEXT_TELEMETRY_DISABLED: "1"
 
+  # The browser adapter on real Chromium, with the same cache as scan.yml/task.yml. No database.
+  browser-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version-file: .nvmrc, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - uses: ./.github/actions/setup-chromium
+      - run: pnpm --filter @job-radar/adapters test:browser
+
   # Apply Drizzle migrations on main (DATABASE_URL_SESSION = Supabase session pooler).
   migrate:
     needs: check

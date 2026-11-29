@@ -4,6 +4,7 @@ import { AdapterTypeSchema } from "@job-radar/config";
 import { getProfile, getSourceRef, saveSourceConfig, type Db, type WorkerTask } from "@job-radar/db";
 import type { Notifier } from "@job-radar/notify";
 import { z } from "zod";
+import { SOURCE_BUDGET_MS, sourceBudgetMs, withBrowserPool, workerRegistry } from "../browser";
 import { runScan } from "../scan/runScan";
 
 export interface TaskOutcome {
@@ -33,9 +34,6 @@ const TestPayload = z
     saveOnPass: z.boolean().optional(),
   })
   .passthrough();
-
-/** Per-source budget, as in the scan (docs/pipeline.md step 3). */
-const SOURCE_BUDGET_MS = 60_000;
 
 /** Run one worker_tasks row (`pnpm worker task <id>`). The caller marks it running and finished. */
 export async function runTask(task: Pick<WorkerTask, "id" | "type" | "payload">, deps: TaskDeps): Promise<TaskOutcome> {
@@ -80,20 +78,24 @@ export async function runTask(task: Pick<WorkerTask, "id" | "type" | "payload">,
       if (!adapter) return { status: "failed", error: `source ${p.sourceId} has no adapter config to test` };
       const config = p.config !== undefined ? p.config : source.adapterConfig;
       const profile = await getProfile(db);
-      const proposal = await proposeConfig(
-        { source: { id: source.id, url: source.url, ownerName: source.ownerName }, adapter, config },
-        {
-          http: deps.http ?? createHttpClient({ timeoutMs: profile.fetch.timeoutMs }),
-          log,
-          signal: AbortSignal.timeout(adapter === "browser" ? 2 * SOURCE_BUDGET_MS : SOURCE_BUDGET_MS),
-          searchTerms: profile.filters.titles.searchTerms,
-          maxJobs: profile.fetch.maxJobsPerSource,
-          registry: deps.registry,
-          filters: compileFilters(profile.filters),
-        },
+      // Browser configs (also imported ones with saveOnPass) are rendered here, in the worker.
+      const proposal = await withBrowserPool(log, (pool) =>
+        proposeConfig(
+          { source: { id: source.id, url: source.url, ownerName: source.ownerName }, adapter, config },
+          {
+            http: deps.http ?? createHttpClient({ timeoutMs: profile.fetch.timeoutMs }),
+            browser: () => pool.newPage(),
+            log,
+            signal: AbortSignal.timeout(sourceBudgetMs(adapter)),
+            searchTerms: profile.filters.titles.searchTerms,
+            maxJobs: profile.fetch.maxJobsPerSource,
+            registry: deps.registry ?? workerRegistry,
+            filters: compileFilters(profile.filters),
+          },
+        ),
       );
       if (proposal.needsWorkerTest) {
-        return { status: "failed", result: proposal, error: "the browser adapter isn't available yet (M4)" };
+        return { status: "failed", result: proposal, error: `no "${adapter}" adapter in the worker registry` };
       }
       log.info({ source: source.id, adapter, ok: proposal.ok, count: proposal.count }, "test");
       const saved = p.saveOnPass === true && proposal.ok === true;

@@ -82,4 +82,38 @@ describe.skipIf(!testDatabaseUrl())("runTask (TEST_DATABASE_URL)", () => {
   it("unsupported types fail cleanly", async () => {
     expect(await runTask({ id: "x", type: "ai_setup", payload: {} }, deps())).toMatchObject({ status: "failed", error: expect.stringMatching(/isn't supported/) });
   });
+
+  it("test_source with an imported browser config: saved only when validation passes", async () => {
+    // A stand-in for the browser adapter: finds jobs only with the right item selector.
+    const withBrowser: AdapterRegistry = {
+      ...registry,
+      browser: {
+        type: "browser",
+        configSchema: z.object({ url: z.string(), itemSelector: z.string(), waitForSelector: z.string() }).passthrough() as never,
+        async fetchJobs(config: { itemSelector: string }) {
+          return config.itemSelector === "li.job" ? board : [];
+        },
+      },
+    };
+    const cfg = (itemSelector: string) => ({
+      url: "https://jobs.lever.co/acme",
+      waitForSelector: itemSelector,
+      itemSelector,
+      fields: { title: { selector: "h3" }, url: { selector: "a", attr: "href" } },
+    });
+    const run = (itemSelector: string) =>
+      runTask(
+        { id: "x", type: "test_source", payload: { sourceId: "acme", adapter: "browser", config: cfg(itemSelector), notes: "browser import", saveOnPass: true } },
+        { ...deps(), registry: withBrowser },
+      );
+
+    const failing = await run("li.nothing");
+    expect(failing).toMatchObject({ status: "succeeded", result: { ok: false, count: 0, saved: false } });
+    expect(await getSourceRef(t.db, "acme")).toMatchObject({ adapter: "lever" });
+
+    const passing = await run("li.job");
+    expect(passing).toMatchObject({ status: "succeeded", result: { ok: true, count: 2, saved: true } });
+    const [src] = await t.db.select().from(schema.sources);
+    expect(src).toMatchObject({ adapter: "browser", configOrigin: "external", status: "ok", notes: "browser import" });
+  });
 });

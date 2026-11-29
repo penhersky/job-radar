@@ -50,6 +50,12 @@ const SLUG = /^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$/;
 const PRIVATE_HOST = /^(localhost|.*\.localhost|.*\.local|.*\.internal|.*\.lan|.*\.home\.arpa)$/i;
 const IPV4 = /^\d{1,3}(\.\d{1,3}){3}$/;
 
+/** IP literals and local/private names (not resolved: DNS rebinding isn't covered). */
+export function isPrivateHost(hostname: string): boolean {
+  const host = hostname.toLowerCase();
+  return IPV4.test(host) || host.includes(":") || host.startsWith("[") || PRIVATE_HOST.test(host);
+}
+
 function hostProblem(raw: string, sourceDomain: string | null): string | null {
   let u: URL;
   try {

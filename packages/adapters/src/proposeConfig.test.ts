@@ -4,7 +4,8 @@ import { compileFilters, type RawJob } from "@job-radar/core";
 import { createHttpClient } from "./http/client";
 import { proposeConfig, type ProposeContext } from "./proposeConfig";
 import type { AdapterRegistry } from "./registry";
-import { silentLogger } from "./types";
+import { withBrowser } from "./browser/index";
+import { silentLogger, type BrowserPage } from "./types";
 
 let board: RawJob[] = [];
 const registry: AdapterRegistry = {
@@ -72,10 +73,46 @@ describe("proposeConfig", () => {
     expect(p.matching).toEqual({ pass: 12, review: 0, reject: 13 });
   });
 
-  it("unknown adapter and browser configs", async () => {
+  it("unknown adapter", async () => {
     expect((await proposeConfig({ source, adapter: "workday", config: {} }, ctx)).errors[0]?.message).toMatch(/no "workday" adapter/);
-    const b = await proposeConfig({ source, adapter: "browser", config: { url: "https://railway.com/careers" } }, ctx);
-    expect(b).toMatchObject({ ok: null, needsWorkerTest: true });
+  });
+
+  describe("browser configs", () => {
+    const cfg = {
+      url: "https://railway.com/careers",
+      waitForSelector: "li.job",
+      itemSelector: "li.job",
+      fields: { title: { selector: "h3" }, url: { selector: "a", attr: "href" } },
+    };
+    const page = (html: string): BrowserPage => ({
+      goto: async () => ({ status: () => 200 }),
+      waitForSelector: async () => null,
+      evaluate: async () => undefined,
+      content: async () => html,
+      url: () => "https://railway.com/careers",
+      close: async () => {},
+    });
+
+    it("schema errors come back right away, without a worker", async () => {
+      const b = await proposeConfig({ source, adapter: "browser", config: { url: "https://railway.com/careers" } }, ctx);
+      expect(b.ok).toBe(false);
+      expect(b.errors.map((e) => e.path)).toEqual(expect.arrayContaining(["waitForSelector", "itemSelector"]));
+    });
+
+    it("a valid config without a browser → needsWorkerTest, defaults applied", async () => {
+      const b = await proposeConfig({ source, adapter: "browser", config: cfg }, ctx);
+      expect(b).toMatchObject({ ok: null, needsWorkerTest: true, errors: [], config: { timeoutMs: 30_000 } });
+    });
+
+    it("with the browser registry and ctx.browser it test-runs like any adapter", async () => {
+      const html = Array.from({ length: 4 }, (_, i) => `<li class="job"><a href="/careers/${i}"><h3>Engineer ${i}</h3></a></li>`).join("");
+      const b = await proposeConfig(
+        { source, adapter: "browser", config: cfg },
+        { ...ctx, registry: withBrowser(registry), browser: async () => page(html) },
+      );
+      expect(b).toMatchObject({ ok: true, count: 4 });
+      expect(b.preview[0]).toMatchObject({ title: "Engineer 0", url: "https://railway.com/careers/0" });
+    });
   });
 
   it("a failing test run is reported, not thrown", async () => {

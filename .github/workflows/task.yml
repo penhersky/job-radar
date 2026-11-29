@@ -40,7 +40,8 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
 
-      # M4 (browser adapter): cache ~/.cache/ms-playwright and install chromium here, as in scan.yml.
+      # Chromium for test_source on browser configs (cached).
+      - uses: ./.github/actions/setup-chromium
 
       - name: Run task
         env:

@@ -1,6 +1,7 @@
 import { compileFilters, filterJob, normalizeJobs, validateExtraction } from "@job-radar/core";
 import { createHttpClient, detectSource, runAdapter, Semaphore } from "@job-radar/adapters";
 import { getProfile, getSourceRef, listUnconfiguredSources, recordDetectionAttempt, saveSourceConfig, type SourceRow } from "@job-radar/db";
+import { sourceBudgetMs, withBrowserPool, workerRegistry } from "../browser";
 import { withWorker } from "../context";
 import { formatTable } from "../table";
 
@@ -62,13 +63,21 @@ export async function sourcesTestCommand(id: string): Promise<number> {
     const profile = await getProfile(db);
     const filters = compileFilters(profile.filters);
     const started = performance.now();
-    const raw = await runAdapter(source.adapter, source.adapterConfig, {
-      http: createHttpClient({ timeoutMs: profile.fetch.timeoutMs }),
-      log,
-      signal: AbortSignal.timeout(60_000),
-      searchTerms: profile.filters.titles.searchTerms,
-      maxJobs: profile.fetch.maxJobsPerSource,
-    });
+    const raw = await withBrowserPool(log, (pool) =>
+      runAdapter(
+        source.adapter!,
+        source.adapterConfig,
+        {
+          http: createHttpClient({ timeoutMs: profile.fetch.timeoutMs }),
+          browser: () => pool.newPage(),
+          log,
+          signal: AbortSignal.timeout(sourceBudgetMs(source.adapter)),
+          searchTerms: profile.filters.titles.searchTerms,
+          maxJobs: profile.fetch.maxJobsPerSource,
+        },
+        workerRegistry,
+      ),
+    );
     const ms = Math.round(performance.now() - started);
     const { jobs, dropped } = normalizeJobs(raw, { sourceId: source.id, adapter: source.adapter, ownerName: source.ownerName, baseUrl: source.url ?? undefined });
     const rows = jobs.map((j) => {
