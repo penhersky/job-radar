@@ -1,5 +1,5 @@
 // Read models for the web API (apps/web/app/api/**). Plain JSON-friendly shapes; dates are Date objects.
-import { and, asc, count, desc, eq, gte, ilike, inArray, sql, type SQL } from "drizzle-orm";
+import { and, asc, count, desc, eq, getTableColumns, gte, ilike, inArray, lte, or, sql, type SQL } from "drizzle-orm";
 import { applications, companies, jobs, resources, runs, runSourceResults, settings, sources } from "../schema/index";
 import type { DbOrTx } from "../types";
 
@@ -231,8 +231,13 @@ export async function listJobs(db: DbOrTx, q: JobListQuery = {}) {
 }
 export type JobListItem = Awaited<ReturnType<typeof listJobs>>["items"][number];
 
+/** The full job, plus the id of the application linked to it (if any). */
 export async function getJob(db: DbOrTx, id: string) {
-  const [job] = await db.select().from(jobs).where(eq(jobs.id, id));
+  const [job] = await db
+    .select({ ...getTableColumns(jobs), applicationId: applications.id })
+    .from(jobs)
+    .leftJoin(applications, eq(applications.jobId, jobs.id))
+    .where(eq(jobs.id, id));
   return job ?? null;
 }
 export type JobDetail = NonNullable<Awaited<ReturnType<typeof getJob>>>;
@@ -278,6 +283,12 @@ export interface ApplicationListQuery {
   status?: (typeof applications.status.enumValues)[number][];
   needFollowUp?: boolean;
   companyId?: string;
+  jobId?: string;
+  /** applied_on range, inclusive (`YYYY-MM-DD`). */
+  appliedFrom?: string;
+  appliedTo?: string;
+  /** Case-insensitive search in company name and position. */
+  q?: string;
 }
 
 export async function listApplications(db: DbOrTx, q: ApplicationListQuery = {}) {
@@ -289,6 +300,12 @@ export async function listApplications(db: DbOrTx, q: ApplicationListQuery = {})
         q.status?.length ? inArray(applications.status, q.status) : undefined,
         q.needFollowUp !== undefined ? eq(applications.needFollowUp, q.needFollowUp) : undefined,
         q.companyId ? eq(applications.companyId, q.companyId) : undefined,
+        q.jobId ? eq(applications.jobId, q.jobId) : undefined,
+        q.appliedFrom ? gte(applications.appliedOn, q.appliedFrom) : undefined,
+        q.appliedTo ? lte(applications.appliedOn, q.appliedTo) : undefined,
+        q.q
+          ? or(ilike(applications.companyName, `%${escapeLike(q.q)}%`), ilike(applications.position, `%${escapeLike(q.q)}%`))
+          : undefined,
       ),
     )
     .orderBy(desc(applications.appliedOn), asc(applications.companyName));

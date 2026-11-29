@@ -3,6 +3,7 @@
 import { z } from "zod";
 import type {
   ApplicationListItem,
+  ApplicationRow,
   CompanyDetail,
   CompanyOverview,
   JobDetail,
@@ -58,11 +59,16 @@ export const JobsQuery = z
 
 export const RunsQuery = z.object({ limit: int(1, 200).optional() }).strict();
 
+const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "must be a YYYY-MM-DD date");
+
 export const ApplicationsQuery = z
   .object({
     status: list(z.enum(APP_STATUSES)).optional(),
     needFollowUp: bool.optional(),
     companyId: z.uuid().optional(),
+    appliedFrom: isoDate.optional(),
+    appliedTo: isoDate.optional(),
+    q: z.string().max(100).optional(),
   })
   .strict();
 
@@ -88,7 +94,50 @@ export const JobPatchBody = z
 
 export const BulkTriageBody = z.object({ ids: z.array(z.uuid()).min(1).max(200), triage: z.enum(TRIAGES) }).strict();
 
-export const CreateApplicationBody = z.object({ jobId: z.uuid() }).strict();
+const optDate = z.union([isoDate, z.literal(""), z.null()]).optional().transform((v) => (v === "" ? null : v));
+
+/** Editable application fields (`extra` stays read-only). */
+const applicationFields = {
+  appliedOn: isoDate,
+  companyId: z.uuid().nullable(),
+  companyName: text(120).min(1),
+  position: text(300).min(1),
+  jobLink: optUrl,
+  status: z.enum(APP_STATUSES),
+  verdict: optText(200),
+  resource: optText(200),
+  needFollowUp: z.boolean(),
+  targetSalary: optText(200),
+  contactPerson: optText(500),
+  hasTestTask: z.boolean(),
+  startDate: optDate,
+  prescreeningDate: optDate,
+  hrCallDate: optDate,
+  techInterviewDate: optDate,
+  notes: optText(20_000),
+};
+
+/** "Add application" for a job found elsewhere (LinkedIn, e-mail, boards). */
+export const ManualApplicationBody = z
+  .object({
+    ...applicationFields,
+    companyId: applicationFields.companyId.optional(),
+    status: applicationFields.status.default("applied"),
+    needFollowUp: applicationFields.needFollowUp.optional(),
+    hasTestTask: applicationFields.hasTestTask.optional(),
+  })
+  .strict();
+
+/** `{ jobId }` (Inbox → Apply) or a manual application. */
+export const CreateApplicationBody = z.union([z.object({ jobId: z.uuid() }).strict(), ManualApplicationBody]);
+
+export const ApplicationPatchBody = z
+  .object(applicationFields)
+  .partial()
+  .strict()
+  .refine((b) => Object.values(b).some((v) => v !== undefined), "nothing to change");
+export type ApplicationPatch = z.input<typeof ApplicationPatchBody>;
+export type ManualApplication = z.input<typeof ManualApplicationBody>;
 
 const companyFields = {
   careerUrl: optUrl,
@@ -170,10 +219,12 @@ export interface ApiResponses {
   "GET /api/runs": { items: RunListItem[] };
   "GET /api/runs/:id": RunDetail;
   "GET /api/applications": { items: ApplicationListItem[] };
+  "GET /api/applications/:id": ApplicationRow;
   "GET /api/settings": { profile: unknown; candidate: unknown; updatedAt: Record<string, Date> };
   "PATCH /api/jobs/:id": { ok: true };
   "POST /api/jobs/triage": { updated: number };
   "POST /api/applications": { id: string };
+  "PATCH /api/applications/:id": { ok: true };
   "DELETE /api/applications/:id": { jobId: string };
   "POST /api/companies": { id: string; sourceId: string };
   "PATCH /api/companies/:id": { ok: true };

@@ -1,6 +1,6 @@
 import { and, eq, isNull, sql } from "drizzle-orm";
-import type { AppliedApplicationRef, AppliedMatch } from "@job-radar/core";
-import { applications, jobs, type AppStatus } from "../schema/index";
+import { tryNormalizeUrl, type AppliedApplicationRef, type AppliedMatch } from "@job-radar/core";
+import { applications, companies, jobs, type AppStatus } from "../schema/index";
 import type { Db } from "../client";
 import type { DbOrTx } from "../types";
 import type { UpsertOutcome } from "./companies";
@@ -136,4 +136,52 @@ export async function undoApplicationFromJob(db: Db, applicationId: string, now:
     await tx.update(jobs).set({ triage: "new", triagedAt: null, applied: false, updatedAt: now }).where(eq(jobs.id, app.jobId));
     return { jobId: app.jobId };
   });
+}
+
+export async function getApplication(db: DbOrTx, id: string) {
+  const [row] = await db.select().from(applications).where(eq(applications.id, id));
+  return row ?? null;
+}
+export type ApplicationRow = NonNullable<Awaited<ReturnType<typeof getApplication>>>;
+
+async function companyIdByName(db: DbOrTx, name: string): Promise<string | null> {
+  const [row] = await db
+    .select({ id: companies.id })
+    .from(companies)
+    .where(eq(sql`lower(${companies.name})`, name.trim().toLowerCase()));
+  return row?.id ?? null;
+}
+
+/** "Add application" (UI) for a job found elsewhere. Links the company by name when no id is given. */
+export async function createApplication(db: DbOrTx, input: ApplicationInput): Promise<{ id: string }> {
+  const companyName = input.companyName.trim();
+  const companyId = input.companyId ?? (await companyIdByName(db, companyName));
+  const jobLink = input.jobLink === undefined ? undefined : tryNormalizeUrl(input.jobLink ?? undefined);
+  const [row] = await db
+    .insert(applications)
+    .values({ ...input, companyName, companyId, jobLink })
+    .returning({ id: applications.id });
+  return { id: row!.id };
+}
+
+/** Editable fields; `extra` (unmapped sheet columns) stays read-only. */
+export type ApplicationPatch = Partial<Omit<ApplicationInput, "extra">>;
+
+/**
+ * Edit an application. A new company name without an id is linked by name.
+ * Returns false when the application doesn't exist.
+ */
+export async function updateApplication(db: DbOrTx, id: string, patch: ApplicationPatch): Promise<boolean> {
+  const changes: ApplicationPatch = { ...patch };
+  if (patch.companyName !== undefined) {
+    changes.companyName = patch.companyName.trim();
+    if (patch.companyId === undefined) changes.companyId = await companyIdByName(db, changes.companyName);
+  }
+  if (patch.jobLink !== undefined) changes.jobLink = tryNormalizeUrl(patch.jobLink ?? undefined);
+  const rows = await db
+    .update(applications)
+    .set(changes)
+    .where(eq(applications.id, id))
+    .returning({ id: applications.id });
+  return rows.length > 0;
 }

@@ -2,11 +2,11 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { eq } from "drizzle-orm";
 import { applications, jobs, sources, workerTasks } from "../schema/index";
 import { createTestDb, testDatabaseUrl, type TestDb } from "../testing";
-import { createApplicationFromJob, undoApplicationFromJob } from "./applications";
+import { createApplication, createApplicationFromJob, getApplication, undoApplicationFromJob, updateApplication } from "./applications";
 import { createCompany, updateCompany } from "./companies";
 import { ConflictError } from "./errors";
 import { insertNewJobs, setTriage, updateJob } from "./jobs";
-import { listJobs } from "./queries";
+import { getJob, listApplications, listJobs } from "./queries";
 import { saveSourceConfig, updateSource } from "./sources";
 import {
   appendTaskLog,
@@ -108,6 +108,31 @@ describe.skipIf(!testDatabaseUrl())("write repositories (TEST_DATABASE_URL)", ()
     const again = await createApplicationFromJob(t.db, ids.a!, "2026-11-28", NOW);
     await t.db.update(applications).set({ status: "applied" }).where(eq(applications.id, again!.id));
     await expect(undoApplicationFromJob(t.db, again!.id, NOW)).rejects.toBeInstanceOf(ConflictError);
+  });
+
+  it("manual applications link the company by name; edits normalize the link; filters", async () => {
+    const { id } = await createApplication(t.db, {
+      appliedOn: "2026-11-20",
+      companyName: " globex ",
+      position: "Staff Engineer",
+      jobLink: "https://Boards.example.com/jobs/1/?utm_source=x",
+      status: "applied",
+    });
+    expect(await getApplication(t.db, id)).toMatchObject({ companyId, companyName: "globex", jobLink: "https://boards.example.com/jobs/1" });
+    const other = await createApplication(t.db, { appliedOn: "2026-10-01", companyName: "Nowhere Ltd", position: "Dev", status: "applied" });
+    expect((await getApplication(t.db, other.id))?.companyId).toBeNull();
+
+    expect(await updateApplication(t.db, id, { status: "screening", needFollowUp: true, hrCallDate: "2026-11-25", jobLink: "https://x.io/a/" })).toBe(true);
+    expect(await getApplication(t.db, id)).toMatchObject({ status: "screening", needFollowUp: true, hrCallDate: "2026-11-25", jobLink: "https://x.io/a" });
+    expect(await updateApplication(t.db, other.id, { companyName: "Globex" })).toBe(true);
+    expect((await getApplication(t.db, other.id))?.companyId).toBe(companyId);
+    expect(await updateApplication(t.db, "00000000-0000-4000-8000-000000000000", { notes: "x" })).toBe(false);
+
+    expect((await listApplications(t.db, { needFollowUp: true })).map((a) => a.id)).toEqual([id]);
+    expect((await listApplications(t.db, { appliedFrom: "2026-11-01", appliedTo: "2026-11-21" })).map((a) => a.id)).toEqual([id]);
+    expect((await listApplications(t.db, { q: "staff" })).map((a) => a.id)).toEqual([id]);
+    expect(await getJob(t.db, ids.a!)).toMatchObject({ id: ids.a, applicationId: expect.any(String) });
+    expect((await getJob(t.db, ids.b!))?.applicationId).toBeNull();
   });
 
   it("tasks: dedupe, run, log, finish, stale guard", async () => {

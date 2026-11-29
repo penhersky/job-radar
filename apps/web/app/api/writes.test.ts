@@ -8,7 +8,7 @@ import type { AdapterType } from "@job-radar/core";
 import { ensureOwnerSource, insertNewJobs, schema, upsertCompanyByName, type Db } from "@job-radar/db";
 import { seedSettings } from "@job-radar/db/seed-settings";
 import { createTestDb, testDatabaseUrl, type TestDb } from "@job-radar/db/testing";
-import { DELETE as undoApplication } from "./applications/[id]/route";
+import { DELETE as undoApplication, GET as getApplication, PATCH as patchApplication } from "./applications/[id]/route";
 import { POST as createApplication } from "./applications/route";
 import { POST as configBatch } from "./config/batch/route";
 import { GET as configSchema } from "./config/schema/route";
@@ -117,6 +117,37 @@ describe.skipIf(!testDatabaseUrl())("write + inline + config API routes (TEST_DA
     expect(undo).toEqual({ status: 200, body: { jobId: jobIds[1] } });
     const job = (await t.db.select().from(schema.jobs)).find((r) => r.id === jobIds[1]!);
     expect(job).toMatchObject({ triage: "new", applied: false });
+  });
+
+  it("manual application: create (201, company linked by name), get, patch; 400 on bad fields; 404 for unknown", async () => {
+    const created = await call(createApplication, "POST", "/api/applications", {
+      body: { companyName: "elevenlabs", position: "Platform Engineer", appliedOn: "2026-11-20", jobLink: "https://www.linkedin.com/jobs/view/1/" },
+    });
+    expect(created.status).toBe(201);
+    const id = created.body.id as string;
+    const got = await call(getApplication, "GET", `/api/applications/${id}`, { params: { id } });
+    expect(got.body).toMatchObject({ companyId, status: "applied", jobLink: "https://www.linkedin.com/jobs/view/1", needFollowUp: false });
+
+    const patched = await call(patchApplication, "PATCH", "/x", { params: { id }, body: { status: "tech_interview", techInterviewDate: "2026-11-30", verdict: "" } });
+    expect(patched).toEqual({ status: 200, body: { ok: true } });
+    expect((await call(getApplication, "GET", "/x", { params: { id } })).body).toMatchObject({ status: "tech_interview", techInterviewDate: "2026-11-30", verdict: null });
+
+    expect((await call(patchApplication, "PATCH", "/x", { params: { id }, body: { status: "hired" } })).status).toBe(400);
+    expect((await call(patchApplication, "PATCH", "/x", { params: { id }, body: { hrCallDate: "30.11.2026" } })).status).toBe(400);
+    expect((await call(patchApplication, "PATCH", "/x", { params: { id }, body: { extra: {} } })).status).toBe(400);
+    expect((await call(patchApplication, "PATCH", "/x", { params: { id }, body: {} })).status).toBe(400);
+    expect((await call(createApplication, "POST", "/api/applications", { body: { companyName: "X", position: "", appliedOn: "2026-11-20" } })).status).toBe(400);
+    const unknown = "00000000-0000-4000-8000-000000000000";
+    expect((await call(patchApplication, "PATCH", "/x", { params: { id: unknown }, body: { notes: "x" } })).status).toBe(404);
+    expect((await call(getApplication, "GET", "/x", { params: { id: "nope" } })).status).toBe(404);
+  });
+
+  it("application routes answer 401 without a session", async () => {
+    session.email = null;
+    const id = "00000000-0000-4000-8000-000000000000";
+    expect((await call(getApplication, "GET", "/x", { params: { id } })).status).toBe(401);
+    expect((await call(patchApplication, "PATCH", "/x", { params: { id }, body: { notes: "x" } })).status).toBe(401);
+    expect((await call(createApplication, "POST", "/api/applications", { body: { jobId: id } })).status).toBe(401);
   });
 
   it("companies: create (201, with source), duplicate (409), patch, bad URL (400)", async () => {
