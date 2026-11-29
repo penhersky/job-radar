@@ -12,7 +12,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Textarea } from "@/components/ui/textarea";
 import { api } from "@/lib/api/client";
 import type { ProposalResponse } from "@/lib/api/contracts";
-import { ProposalView } from "./proposal-view";
+import { proposalFromTask, ProposalView } from "./proposal-view";
 
 const PLACEHOLDER = `{ "version": 1, "adapter": "ashby", "config": { "board": "acme" }, "notes": "from my config tool" }
 
@@ -78,6 +78,22 @@ export function ConfigEditor({
     }
   }
 
+  /** "Test in worker & save" finished: show the worker's run; only `saved` means it was saved. */
+  function workerDone(status: string, result: unknown) {
+    const r = proposalFromTask(result);
+    if (r) setProposal(r);
+    if (status === "succeeded" && r?.saved) {
+      toast.success("Config saved", { description: `${sourceId} → ${adapter} (external), tested in the worker` });
+      void qc.invalidateQueries({ queryKey: ["sources"] });
+      void qc.invalidateQueries({ queryKey: ["companies"] });
+      onSaved?.();
+    } else if (status === "succeeded") {
+      toast.error("Not saved: the worker's test run didn't pass", { description: "See the errors below." });
+    } else {
+      toast.error(`Worker test ${status}`);
+    }
+  }
+
   const isBrowser = adapter === "browser";
   const canSave = validated === text + adapter && proposal && !proposal.timedOut && (proposal.ok === true || (isBrowser && proposal.ok === null));
 
@@ -132,7 +148,7 @@ export function ConfigEditor({
         </Button>
       </div>
       {proposal && <ProposalView proposal={proposal} />}
-      {taskId && <TaskStatus taskId={taskId} onDone={(status) => status === "succeeded" && onSaved?.()} />}
+      {taskId && <TaskStatus key={taskId} taskId={taskId} onDone={workerDone} />}
     </div>
   );
 }

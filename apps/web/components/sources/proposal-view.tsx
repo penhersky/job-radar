@@ -12,6 +12,15 @@ const FILTER_TONE: Record<string, string> = {
   reject: "text-muted-foreground",
 };
 
+export type TestSourceTaskResult = Extract<ProposalResponse, { ok: unknown }> & { saved?: boolean };
+
+/** A finished `test_source` task's result (the worker's proposal + `saved`), or null if it has none. */
+export function proposalFromTask(result: unknown): TestSourceTaskResult | null {
+  if (!result || typeof result !== "object") return null;
+  const r = result as Record<string, unknown>;
+  return "ok" in r && Array.isArray(r.preview) && Array.isArray(r.errors) ? (result as TestSourceTaskResult) : null;
+}
+
 /** Proposal from proposeConfig (Test, Paste config): errors with paths, summary, preview table. */
 export function ProposalView({ proposal }: { proposal: ProposalResponse }) {
   if (proposal.timedOut) {

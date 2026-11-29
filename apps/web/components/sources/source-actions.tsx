@@ -16,7 +16,7 @@ import { hostOf } from "@/lib/format";
 import type { ApiResponse, ProposalResponse } from "@/lib/api/contracts";
 import { useStartTask, useUpdateSource } from "@/lib/query/hooks";
 import { ConfigEditor } from "./config-editor";
-import { ProposalView } from "./proposal-view";
+import { proposalFromTask, ProposalView } from "./proposal-view";
 
 type Source = Pick<
   ApiResponse<"GET /api/sources">["items"][number],
@@ -114,6 +114,7 @@ function TestPanel({ source }: { source: Source }) {
   const [result, setResult] = useState<ProposalResponse | null>(null);
   const [busy, setBusy] = useState(false);
   const [taskId, setTaskId] = useState<string | null>(null);
+  const [workerRunning, setWorkerRunning] = useState(false);
 
   async function run() {
     setBusy(true);
@@ -138,15 +139,37 @@ function TestPanel({ source }: { source: Source }) {
         {needsWorker && (
           <Button
             variant="outline"
-            disabled={start.isPending || !!taskId}
-            onClick={() => start.mutate({ type: "test_source", payload: { sourceId: source.id } }, { onSuccess: (r) => setTaskId(r.task.id) })}
+            disabled={start.isPending || workerRunning}
+            onClick={() =>
+              start.mutate(
+                { type: "test_source", payload: { sourceId: source.id } },
+                {
+                  onSuccess: (r) => {
+                    setTaskId(r.task.id);
+                    setWorkerRunning(true);
+                  },
+                },
+              )
+            }
           >
-            Test in worker
+            {workerRunning && <Loader2 aria-hidden className="animate-spin" />}
+            {taskId && !workerRunning ? "Test in worker again" : "Test in worker"}
           </Button>
         )}
       </div>
       {result && <ProposalView proposal={result} />}
-      {taskId && <TaskStatus taskId={taskId} />}
+      {taskId && (
+        <TaskStatus
+          key={taskId}
+          taskId={taskId}
+          onDone={(_status, r) => {
+            // The worker's run replaces the inline "needs a worker" result.
+            const p = proposalFromTask(r);
+            if (p) setResult(p);
+            setWorkerRunning(false);
+          }}
+        />
+      )}
     </div>
   );
 }
