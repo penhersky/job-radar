@@ -1,14 +1,14 @@
 import type { Metadata } from "next";
-import { PlaceholderPage } from "@/components/placeholder-page";
+import { PageHeader } from "@/components/page-header";
+import { SettingsView } from "@/components/settings/settings-view";
 
 export const metadata: Metadata = { title: "Settings" };
 
 export default function SettingsPage() {
   return (
-    <PlaceholderPage
-      href="/settings"
-      description="Filters, candidate profile, Telegram and exports."
-      milestone="M5"
-    />
+    <>
+      <PageHeader title="Settings" description="Filters, candidate profile, Telegram and exports." />
+      <SettingsView />
+    </>
   );
 }
