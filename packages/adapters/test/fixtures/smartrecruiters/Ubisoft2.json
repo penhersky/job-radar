@@ -1,0 +1,1948 @@
+{
+  "offset": 0,
+  "limit": 100,
+  "totalFound": 223,
+  "content": [
+    {
+      "id": "744000164086949",
+      "name": "Senior Lighting Artist - Assassin's Creed Franchise",
+      "uuid": "fface2cb-1b80-4250-89da-7964195ede98",
+      "jobAdId": "2b27e0a8-3551-4df5-91c0-10021196f720",
+      "defaultJobAd": false,
+      "refNumber": "REF32347Q",
+      "company": {
+        "identifier": "Ubisoft2",
+        "name": "Ubisoft"
+      },
+      "releasedDate": "2026-11-27T19:11:39.778Z",
+      "location": {
+        "city": "Quebec city",
+        "region": "QUEBEC",
+        "country": "ca",
+        "remote": false,
+        "hybrid": false,
+        "fullLocation": "Quebec city, QUEBEC, Canada"
+      },
+      "industry": {
+        "id": "computer_games",
+        "label": "Computer Games"
+      },
+      "department": {
+        "id": "13847731",
+        "label": "Ubisoft"
+      },
+      "function": {
+        "id": "art_creative",
+        "label": "Art/Creative"
+      },
+      "typeOfEmployment": {
+        "id": "permanent",
+        "label": "Full-time"
+      },
+      "experienceLevel": {
+        "id": "mid_senior_level",
+        "label": "Mid-Senior Level"
+      },
+      "customField": [
+        {
+          "fieldId": "56c253c2e4b0cabf01d19d37",
+          "fieldLabel": "Organizational Unit",
+          "valueId": "4e4bc077-69bc-4b0c-a857-da516f0be39f",
+          "valueLabel": "Vantage - Assassin's Creed"
+        },
+        {
+          "fieldId": "56c2539de4b0cabf01d19d36",
+          "fieldLabel": "Recruitment Programs",
+          "valueId": "cb9660da-dde8-48ec-ba09-d33d9bb77edc",
+          "valueLabel": "N/A"
+        },
+        {
+          "fieldId": "5bb3995c6d8bc56bc081b87d",
+          "fieldLabel": "Contract",
+          "valueId": "b5a86fc0-2681-4b3c-98b6-b73a4be23ef1",
+          "valueLabel": "Permanent"
+        },
+        {
+          "fieldId": "6ada082b6ae170d3b7d5b0cc",
+          "fieldLabel": "MU/zone work location",
+          "valueId": "3af4aecb-6242-4c3a-b822-5582a2c95d50",
+          "valueLabel": "Any Canadian Ubisoft Location"
+        },
+        {
+          "fieldId": "68e4ce369c52964c7125078a",
+          "fieldLabel": "Job Family",
+          "valueId": "f0fbddbb-5538-41ec-a9ea-849548505b2d",
+          "valueLabel": "Art"
+        },
+        {
+          "fieldId": "56d1aa7ae4b0a07f777a4ef4",
+          "fieldLabel": "Brands",
+          "valueId": "default",
+          "valueLabel": "Ubisoft"
+        },
+        {
+          "fieldId": "6904811aa8fa2db78e2ee2ed",
+          "fieldLabel": "Job  Function",
+          "valueId": "8fddd904-710a-4cec-b785-ac7e313a2844",
+          "valueLabel": "Visual Art"
+        },
+        {
+          "fieldId": "691ca2ee342dfb96e5364508",
+          "fieldLabel": "Reference Job",
+          "valueId": "685cc23d-29fe-4719-9248-508120d59f8e",
+          "valueLabel": "VFX/Lighting Artist"
+        },
+        {
+          "fieldId": "6a158e3c77b1f5657b57af9d",
+          "fieldLabel": "Management Unit L0&1 (New)",
+          "valueId": "e1df3931-286e-4c89-9b05-0d21a80c28de",
+          "valueLabel": "VANTAGE STUDIOS"
+        },
+        {
+          "fieldId": "58b7e4d0e4b09a6d37a0cd8b",
+          "fieldLabel": "Department",
+          "valueId": "13847731",
+          "valueLabel": "Ubisoft"
+        },
+        {
+          "fieldId": "COUNTRY",
+          "fieldLabel": "Country/Region",
+          "valueId": "ca",
+          "valueLabel": "Canada"
+        },
+        {
+          "fieldId": "6904797c56f594d5ed50988d",
+          "fieldLabel": "Work flexibility",
+          "valueId": "ccb10278-8410-4710-b0e7-698fc2195139",
+          "valueLabel": "Office-based"
+        },
+        {
+          "fieldId": "5def94650389ad3cc4be9d17",
+          "fieldLabel": "OU sub location (select when applicable)",
+          "valueId": "8282aec3-a755-4c6d-b27f-88e4344879af",
+          "valueLabel": "Canada"
+        }
+      ],
+      "visibility": "PUBLIC",
+      "ref": "https://api.smartrecruiters.com/v1/companies/Ubisoft2/postings/744000164086949",
+      "language": {
+        "code": "en",
+        "label": "English",
+        "labelNative": "English (US)"
+      }
+    },
+    {
+      "id": "744000164086710",
+      "name": "Éclairagiste sénior - Franchise Assassin's Creed",
+      "uuid": "5557de1f-21c1-405a-89dc-6fb86ec51030",
+      "jobAdId": "ceb3554a-9181-497d-9429-6a352e2f79ac",
+      "defaultJobAd": true,
+      "refNumber": "REF32347Q",
+      "company": {
+        "identifier": "Ubisoft2",
+        "name": "Ubisoft"
+      },
+      "releasedDate": "2026-11-27T19:10:53.995Z",
+      "location": {
+        "city": "Quebec city",
+        "region": "QUEBEC",
+        "country": "ca",
+        "remote": false,
+        "hybrid": false,
+        "fullLocation": "Quebec city, QUEBEC, Canada"
+      },
+      "industry": {
+        "id": "computer_games",
+        "label": "Computer Games"
+      },
+      "department": {
+        "id": "13847731",
+        "label": "Ubisoft"
+      },
+      "function": {
+        "id": "art_creative",
+        "label": "Art/Creative"
+      },
+      "typeOfEmployment": {
+        "id": "permanent",
+        "label": "Full-time"
+      },
+      "experienceLevel": {
+        "id": "mid_senior_level",
+        "label": "Mid-Senior Level"
+      },
+      "customField": [
+        {
+          "fieldId": "56c253c2e4b0cabf01d19d37",
+          "fieldLabel": "Organizational Unit",
+          "valueId": "4e4bc077-69bc-4b0c-a857-da516f0be39f",
+          "valueLabel": "Vantage - Assassin's Creed"
+        },
+        {
+          "fieldId": "56c2539de4b0cabf01d19d36",
+          "fieldLabel": "Recruitment Programs",
+          "valueId": "cb9660da-dde8-48ec-ba09-d33d9bb77edc",
+          "valueLabel": "N/A"
+        },
+        {
+          "fieldId": "5bb3995c6d8bc56bc081b87d",
+          "fieldLabel": "Contract",
+          "valueId": "b5a86fc0-2681-4b3c-98b6-b73a4be23ef1",
+          "valueLabel": "Permanent"
+        },
+        {
+          "fieldId": "6ada082b6ae170d3b7d5b0cc",
+          "fieldLabel": "MU/zone work location",
+          "valueId": "3af4aecb-6242-4c3a-b822-5582a2c95d50",
+          "valueLabel": "Any Canadian Ubisoft Location"
+        },
+        {
+          "fieldId": "68e4ce369c52964c7125078a",
+          "fieldLabel": "Job Family",
+          "valueId": "f0fbddbb-5538-41ec-a9ea-849548505b2d",
+          "valueLabel": "Art"
+        },
+        {
+          "fieldId": "56d1aa7ae4b0a07f777a4ef4",
+          "fieldLabel": "Brands",
+          "valueId": "default",
+          "valueLabel": "Ubisoft"
+        },
+        {
+          "fieldId": "6904811aa8fa2db78e2ee2ed",
+          "fieldLabel": "Job  Function",
+          "valueId": "8fddd904-710a-4cec-b785-ac7e313a2844",
+          "valueLabel": "Visual Art"
+        },
+        {
+          "fieldId": "691ca2ee342dfb96e5364508",
+          "fieldLabel": "Reference Job",
+          "valueId": "685cc23d-29fe-4719-9248-508120d59f8e",
+          "valueLabel": "VFX/Lighting Artist"
+        },
+        {
+          "fieldId": "6a158e3c77b1f5657b57af9d",
+          "fieldLabel": "Management Unit L0&1 (New)",
+          "valueId": "e1df3931-286e-4c89-9b05-0d21a80c28de",
+          "valueLabel": "VANTAGE STUDIOS"
+        },
+        {
+          "fieldId": "58b7e4d0e4b09a6d37a0cd8b",
+          "fieldLabel": "Department",
+          "valueId": "13847731",
+          "valueLabel": "Ubisoft"
+        },
+        {
+          "fieldId": "COUNTRY",
+          "fieldLabel": "Country/Region",
+          "valueId": "ca",
+          "valueLabel": "Canada"
+        },
+        {
+          "fieldId": "6904797c56f594d5ed50988d",
+          "fieldLabel": "Work flexibility",
+          "valueId": "ccb10278-8410-4710-b0e7-698fc2195139",
+          "valueLabel": "Office-based"
+        },
+        {
+          "fieldId": "5def94650389ad3cc4be9d17",
+          "fieldLabel": "OU sub location (select when applicable)",
+          "valueId": "8282aec3-a755-4c6d-b27f-88e4344879af",
+          "valueLabel": "Canada"
+        }
+      ],
+      "visibility": "PUBLIC",
+      "ref": "https://api.smartrecruiters.com/v1/companies/Ubisoft2/postings/744000164086710",
+      "language": {
+        "code": "fr-CA",
+        "label": "French (Canada)",
+        "labelNative": "français (Canada)"
+      }
+    },
+    {
+      "id": "744000164050719",
+      "name": "Ingénieur.e Cloud (DevOps) - Fleet (F/H/X)",
+      "uuid": "550856a9-6158-4584-acd0-c01feafb28a6",
+      "jobAdId": "e82f229e-9b97-43a0-864a-9a0bfc035048",
+      "defaultJobAd": true,
+      "refNumber": "REF32399O",
+      "company": {
+        "identifier": "Ubisoft2",
+        "name": "Ubisoft"
+      },
+      "releasedDate": "2026-11-27T14:48:24.066Z",
+      "location": {
+        "city": "Paris",
+        "region": "IDF",
+        "country": "fr",
+        "remote": false,
+        "hybrid": false,
+        "latitude": "48.8575475",
+        "longitude": "2.3513765",
+        "fullLocation": "Paris, IDF, France"
+      },
+      "industry": {
+        "id": "it_and_services",
+        "label": "Information Technology And Services"
+      },
+      "department": {
+        "id": "13847731",
+        "label": "Ubisoft"
+      },
+      "function": {
+        "id": "information_technology",
+        "label": "Information Technology"
+      },
+      "typeOfEmployment": {
+        "id": "permanent",
+        "label": "Full-time"
+      },
+      "experienceLevel": {
+        "id": "mid_senior_level",
+        "label": "Mid-Senior Level"
+      },
+      "customField": [
+        {
+          "fieldId": "56c253c2e4b0cabf01d19d37",
+          "fieldLabel": "Organizational Unit",
+          "valueId": "721c58b3-5e0f-4dca-baba-1c5580c3f39b",
+          "valueLabel": "Ubisoft IT"
+        },
+        {
+          "fieldId": "5bb3995c6d8bc56bc081b87d",
+          "fieldLabel": "Contract",
+          "valueId": "b5a86fc0-2681-4b3c-98b6-b73a4be23ef1",
+          "valueLabel": "Permanent"
+        },
+        {
+          "fieldId": "6ada082b6ae170d3b7d5b0cc",
+          "fieldLabel": "MU/zone work location",
+          "valueId": "08889926-b1db-4491-a364-c178e54f2253",
+          "valueLabel": "Not applicable"
+        },
+        {
+          "fieldId": "68e4ce369c52964c7125078a",
+          "fieldLabel": "Job Family",
+          "valueId": "43fccb43-cd89-4548-ab8b-24ab8e79edec",
+          "valueLabel": "Software Development"
+        },
+        {
+          "fieldId": "56d1aa7ae4b0a07f777a4ef4",
+          "fieldLabel": "Brands",
+          "valueId": "default",
+          "valueLabel": "Ubisoft"
+        },
+        {
+          "fieldId": "6904811aa8fa2db78e2ee2ed",
+          "fieldLabel": "Job  Function",
+          "valueId": "00698f79-7c89-487d-96db-9b54fd7e350a",
+          "valueLabel": "Software Development Online"
+        },
+        {
+          "fieldId": "691ca2ee342dfb96e5364508",
+          "fieldLabel": "Reference Job",
+          "valueId": "e810af0c-8fa3-4a20-a5dc-8b139dc9b7c9",
+          "valueLabel": "Software Developer Online Back End"
+        },
+        {
+          "fieldId": "6a158e3c77b1f5657b57af9d",
+          "fieldLabel": "Management Unit L0&1 (New)",
+          "valueId": "d0730a17-c5b4-4334-8ff0-cc555e31b54d",
+          "valueLabel": "IT & I3D"
+        },
+        {
+          "fieldId": "58b7e4d0e4b09a6d37a0cd8b",
+          "fieldLabel": "Department",
+          "valueId": "13847731",
+          "valueLabel": "Ubisoft"
+        },
+        {
+          "fieldId": "COUNTRY",
+          "fieldLabel": "Country/Region",
+          "valueId": "fr",
+          "valueLabel": "France"
+        },
+        {
+          "fieldId": "5937f94ee4b0e8ba74f2a99c",
+          "fieldLabel": "Management Unit L2 (New)",
+          "valueId": "f4b5ad82-6ecd-4cd2-a65d-a2bfd36178db",
+          "valueLabel": "IT"
+        },
+        {
+          "fieldId": "6904797c56f594d5ed50988d",
+          "fieldLabel": "Work flexibility",
+          "valueId": "ccb10278-8410-4710-b0e7-698fc2195139",
+          "valueLabel": "Office-based"
+        },
+        {
+          "fieldId": "5def94650389ad3cc4be9d17",
+          "fieldLabel": "OU sub location (select when applicable)",
+          "valueId": "dc4c4c86-673c-4594-bc36-6dbdd6310e11",
+          "valueLabel": "France"
+        }
+      ],
+      "visibility": "PUBLIC",
+      "ref": "https://api.smartrecruiters.com/v1/companies/Ubisoft2/postings/744000164050719",
+      "language": {
+        "code": "fr",
+        "label": "French",
+        "labelNative": "français"
+      }
+    },
+    {
+      "id": "744000164045990",
+      "name": "Communications & Creator Strategy Manager (M/F/NB) ",
+      "uuid": "fa453eb7-814e-4b9b-9794-c99a1d2492b4",
+      "jobAdId": "48149116-fc09-4dbc-aedb-20c7d83f3a97",
+      "defaultJobAd": true,
+      "refNumber": "REF32455O",
+      "company": {
+        "identifier": "Ubisoft2",
+        "name": "Ubisoft"
+      },
+      "releasedDate": "2026-11-27T14:28:58.691Z",
+      "location": {
+        "city": "Paris",
+        "region": "IDF",
+        "country": "fr",
+        "remote": false,
+        "hybrid": false,
+        "latitude": "48.8575475",
+        "longitude": "2.3513765",
+        "fullLocation": "Paris, IDF, France"
+      },
+      "industry": {
+        "id": "computer_games",
+        "label": "Computer Games"
+      },
+      "department": {
+        "id": "13847731",
+        "label": "Ubisoft"
+      },
+      "function": {
+        "id": "general_business",
+        "label": "General Business"
+      },
+      "typeOfEmployment": {
+        "id": "permanent",
+        "label": "Full-time"
+      },
+      "experienceLevel": {
+        "id": "mid_senior_level",
+        "label": "Mid-Senior Level"
+      },
+      "customField": [
+        {
+          "fieldId": "56c253c2e4b0cabf01d19d37",
+          "fieldLabel": "Organizational Unit",
+          "valueId": "562562fb-aed4-418b-bb83-6b3e2b09c375",
+          "valueLabel": "Central Publishing"
+        },
+        {
+          "fieldId": "5bb3995c6d8bc56bc081b87d",
+          "fieldLabel": "Contract",
+          "valueId": "b5a86fc0-2681-4b3c-98b6-b73a4be23ef1",
+          "valueLabel": "Permanent"
+        },
+        {
+          "fieldId": "6ada082b6ae170d3b7d5b0cc",
+          "fieldLabel": "MU/zone work location",
+          "valueId": "08889926-b1db-4491-a364-c178e54f2253",
+          "valueLabel": "Not applicable"
+        },
+        {
+          "fieldId": "68e4ce369c52964c7125078a",
+          "fieldLabel": "Job Family",
+          "valueId": "fa8313e4-5090-4e1b-9bb8-7237b633f1e0",
+          "valueLabel": "Communications"
+        },
+        {
+          "fieldId": "56d1aa7ae4b0a07f777a4ef4",
+          "fieldLabel": "Brands",
+          "valueId": "default",
+          "valueLabel": "Ubisoft"
+        },
+        {
+          "fieldId": "6904811aa8fa2db78e2ee2ed",
+          "fieldLabel": "Job  Function",
+          "valueId": "92ec0694-a1d0-486e-bbbb-da944c600d72",
+          "valueLabel": "Communications Management"
+        },
+        {
+          "fieldId": "691ca2ee342dfb96e5364508",
+          "fieldLabel": "Reference Job",
+          "valueId": "0f42c8f9-676a-4bcd-814e-55d85b04392c",
+          "valueLabel": "Product Communications Partner"
+        },
+        {
+          "fieldId": "6a158e3c77b1f5657b57af9d",
+          "fieldLabel": "Management Unit L0&1 (New)",
+          "valueId": "b81b9e8d-9a58-4812-8c45-dccf86f97e20",
+          "valueLabel": "CREATIVE HOUSE 3-5"
+        },
+        {
+          "fieldId": "58b7e4d0e4b09a6d37a0cd8b",
+          "fieldLabel": "Department",
+          "valueId": "13847731",
+          "valueLabel": "Ubisoft"
+        },
+        {
+          "fieldId": "COUNTRY",
+          "fieldLabel": "Country/Region",
+          "valueId": "fr",
+          "valueLabel": "France"
+        },
+        {
+          "fieldId": "5937f94ee4b0e8ba74f2a99c",
+          "fieldLabel": "Management Unit L2 (New)",
+          "valueId": "a5d0cfc7-c0b0-4263-aa03-13bc11ff0ad6",
+          "valueLabel": "CREATIVE HOUSE 3"
+        },
+        {
+          "fieldId": "6904797c56f594d5ed50988d",
+          "fieldLabel": "Work flexibility",
+          "valueId": "ccb10278-8410-4710-b0e7-698fc2195139",
+          "valueLabel": "Office-based"
+        },
+        {
+          "fieldId": "5def94650389ad3cc4be9d17",
+          "fieldLabel": "OU sub location (select when applicable)",
+          "valueId": "ac8ae7ad-70a6-491d-b848-4625c10b9609",
+          "valueLabel": "N/A"
+        }
+      ],
+      "visibility": "PUBLIC",
+      "ref": "https://api.smartrecruiters.com/v1/companies/Ubisoft2/postings/744000164045990",
+      "language": {
+        "code": "en",
+        "label": "English",
+        "labelNative": "English (US)"
+      }
+    },
+    {
+      "id": "744000164031149",
+      "name": "Cloud Security Specialist",
+      "uuid": "b94c30e4-52dc-4cf7-bc6a-a09dc379a1e3",
+      "jobAdId": "b2ff5d26-db57-4097-8557-44761575911c",
+      "defaultJobAd": false,
+      "refNumber": "REF32460N",
+      "company": {
+        "identifier": "Ubisoft2",
+        "name": "Ubisoft"
+      },
+      "releasedDate": "2026-11-27T13:19:59.077Z",
+      "location": {
+        "city": "Montreal",
+        "region": "QC",
+        "country": "ca",
+        "remote": false,
+        "hybrid": false,
+        "latitude": "45.5018869",
+        "longitude": "-73.56739189999999",
+        "fullLocation": "Montreal, QC, Canada"
+      },
+      "industry": {
+        "id": "entertainment",
+        "label": "Entertainment"
+      },
+      "department": {
+        "id": "13847731",
+        "label": "Ubisoft"
+      },
+      "function": {
+        "id": "information_technology",
+        "label": "Information Technology"
+      },
+      "typeOfEmployment": {
+        "id": "permanent",
+        "label": "Full-time"
+      },
+      "experienceLevel": {
+        "id": "mid_senior_level",
+        "label": "Mid-Senior Level"
+      },
+      "customField": [
+        {
+          "fieldId": "56c253c2e4b0cabf01d19d37",
+          "fieldLabel": "Organizational Unit",
+          "valueId": "21cb51c2-24e9-4088-8f65-52ce10f74bcf",
+          "valueLabel": "Montréal studio"
+        },
+        {
+          "fieldId": "56c2539de4b0cabf01d19d36",
+          "fieldLabel": "Recruitment Programs",
+          "valueId": "cb9660da-dde8-48ec-ba09-d33d9bb77edc",
+          "valueLabel": "N/A"
+        },
+        {
+          "fieldId": "5bb3995c6d8bc56bc081b87d",
+          "fieldLabel": "Contract",
+          "valueId": "b5a86fc0-2681-4b3c-98b6-b73a4be23ef1",
+          "valueLabel": "Permanent"
+        },
+        {
+          "fieldId": "6ada082b6ae170d3b7d5b0cc",
+          "fieldLabel": "MU/zone work location",
+          "valueId": "08889926-b1db-4491-a364-c178e54f2253",
+          "valueLabel": "Not applicable"
+        },
+        {
+          "fieldId": "68e4ce369c52964c7125078a",
+          "fieldLabel": "Job Family",
+          "valueId": "e3c9e4f4-a983-42c1-acfb-15a77c35f610",
+          "valueLabel": "Information & Systems"
+        },
+        {
+          "fieldId": "56d1aa7ae4b0a07f777a4ef4",
+          "fieldLabel": "Brands",
+          "valueId": "default",
+          "valueLabel": "Ubisoft"
+        },
+        {
+          "fieldId": "6904811aa8fa2db78e2ee2ed",
+          "fieldLabel": "Job  Function",
+          "valueId": "97c29ec2-7ebc-4c99-80e0-93f15c7df944",
+          "valueLabel": "IT Security"
+        },
+        {
+          "fieldId": "691ca2ee342dfb96e5364508",
+          "fieldLabel": "Reference Job",
+          "valueId": "e31978e1-e2f3-45cc-a326-f559a222a11b",
+          "valueLabel": "Security Specialist"
+        },
+        {
+          "fieldId": "6a158e3c77b1f5657b57af9d",
+          "fieldLabel": "Management Unit L0&1 (New)",
+          "valueId": "d0730a17-c5b4-4334-8ff0-cc555e31b54d",
+          "valueLabel": "IT & I3D"
+        },
+        {
+          "fieldId": "58b7e4d0e4b09a6d37a0cd8b",
+          "fieldLabel": "Department",
+          "valueId": "13847731",
+          "valueLabel": "Ubisoft"
+        },
+        {
+          "fieldId": "COUNTRY",
+          "fieldLabel": "Country/Region",
+          "valueId": "ca",
+          "valueLabel": "Canada"
+        },
+        {
+          "fieldId": "5937f94ee4b0e8ba74f2a99c",
+          "fieldLabel": "Management Unit L2 (New)",
+          "valueId": "f4b5ad82-6ecd-4cd2-a65d-a2bfd36178db",
+          "valueLabel": "IT"
+        },
+        {
+          "fieldId": "6904797c56f594d5ed50988d",
+          "fieldLabel": "Work flexibility",
+          "valueId": "ccb10278-8410-4710-b0e7-698fc2195139",
+          "valueLabel": "Office-based"
+        },
+        {
+          "fieldId": "5def94650389ad3cc4be9d17",
+          "fieldLabel": "OU sub location (select when applicable)",
+          "valueId": "8282aec3-a755-4c6d-b27f-88e4344879af",
+          "valueLabel": "Canada"
+        }
+      ],
+      "visibility": "PUBLIC",
+      "ref": "https://api.smartrecruiters.com/v1/companies/Ubisoft2/postings/744000164031149",
+      "language": {
+        "code": "en",
+        "label": "English",
+        "labelNative": "English (US)"
+      }
+    },
+    {
+      "id": "744000164027610",
+      "name": "Spécialiste sécurité infonuagique",
+      "uuid": "d212ebd0-c1f2-4ca5-9daf-4d6aed07279e",
+      "jobAdId": "38275b79-0eba-4da9-a02c-c819f8e3c4f8",
+      "defaultJobAd": true,
+      "refNumber": "REF32460N",
+      "company": {
+        "identifier": "Ubisoft2",
+        "name": "Ubisoft"
+      },
+      "releasedDate": "2026-11-27T13:19:36.624Z",
+      "location": {
+        "city": "Montreal",
+        "region": "QC",
+        "country": "ca",
+        "remote": false,
+        "hybrid": false,
+        "latitude": "45.5018869",
+        "longitude": "-73.56739189999999",
+        "fullLocation": "Montreal, QC, Canada"
+      },
+      "industry": {
+        "id": "entertainment",
+        "label": "Entertainment"
+      },
+      "department": {
+        "id": "13847731",
+        "label": "Ubisoft"
+      },
+      "function": {
+        "id": "information_technology",
+        "label": "Information Technology"
+      },
+      "typeOfEmployment": {
+        "id": "permanent",
+        "label": "Full-time"
+      },
+      "experienceLevel": {
+        "id": "mid_senior_level",
+        "label": "Mid-Senior Level"
+      },
+      "customField": [
+        {
+          "fieldId": "56c253c2e4b0cabf01d19d37",
+          "fieldLabel": "Organizational Unit",
+          "valueId": "21cb51c2-24e9-4088-8f65-52ce10f74bcf",
+          "valueLabel": "Montréal studio"
+        },
+        {
+          "fieldId": "56c2539de4b0cabf01d19d36",
+          "fieldLabel": "Recruitment Programs",
+          "valueId": "cb9660da-dde8-48ec-ba09-d33d9bb77edc",
+          "valueLabel": "N/A"
+        },
+        {
+          "fieldId": "5bb3995c6d8bc56bc081b87d",
+          "fieldLabel": "Contract",
+          "valueId": "b5a86fc0-2681-4b3c-98b6-b73a4be23ef1",
+          "valueLabel": "Permanent"
+        },
+        {
+          "fieldId": "6ada082b6ae170d3b7d5b0cc",
+          "fieldLabel": "MU/zone work location",
+          "valueId": "08889926-b1db-4491-a364-c178e54f2253",
+          "valueLabel": "Not applicable"
+        },
+        {
+          "fieldId": "68e4ce369c52964c7125078a",
+          "fieldLabel": "Job Family",
+          "valueId": "e3c9e4f4-a983-42c1-acfb-15a77c35f610",
+          "valueLabel": "Information & Systems"
+        },
+        {
+          "fieldId": "56d1aa7ae4b0a07f777a4ef4",
+          "fieldLabel": "Brands",
+          "valueId": "default",
+          "valueLabel": "Ubisoft"
+        },
+        {
+          "fieldId": "6904811aa8fa2db78e2ee2ed",
+          "fieldLabel": "Job  Function",
+          "valueId": "97c29ec2-7ebc-4c99-80e0-93f15c7df944",
+          "valueLabel": "IT Security"
+        },
+        {
+          "fieldId": "691ca2ee342dfb96e5364508",
+          "fieldLabel": "Reference Job",
+          "valueId": "e31978e1-e2f3-45cc-a326-f559a222a11b",
+          "valueLabel": "Security Specialist"
+        },
+        {
+          "fieldId": "6a158e3c77b1f5657b57af9d",
+          "fieldLabel": "Management Unit L0&1 (New)",
+          "valueId": "d0730a17-c5b4-4334-8ff0-cc555e31b54d",
+          "valueLabel": "IT & I3D"
+        },
+        {
+          "fieldId": "58b7e4d0e4b09a6d37a0cd8b",
+          "fieldLabel": "Department",
+          "valueId": "13847731",
+          "valueLabel": "Ubisoft"
+        },
+        {
+          "fieldId": "COUNTRY",
+          "fieldLabel": "Country/Region",
+          "valueId": "ca",
+          "valueLabel": "Canada"
+        },
+        {
+          "fieldId": "5937f94ee4b0e8ba74f2a99c",
+          "fieldLabel": "Management Unit L2 (New)",
+          "valueId": "f4b5ad82-6ecd-4cd2-a65d-a2bfd36178db",
+          "valueLabel": "IT"
+        },
+        {
+          "fieldId": "6904797c56f594d5ed50988d",
+          "fieldLabel": "Work flexibility",
+          "valueId": "ccb10278-8410-4710-b0e7-698fc2195139",
+          "valueLabel": "Office-based"
+        },
+        {
+          "fieldId": "5def94650389ad3cc4be9d17",
+          "fieldLabel": "OU sub location (select when applicable)",
+          "valueId": "8282aec3-a755-4c6d-b27f-88e4344879af",
+          "valueLabel": "Canada"
+        }
+      ],
+      "visibility": "PUBLIC",
+      "ref": "https://api.smartrecruiters.com/v1/companies/Ubisoft2/postings/744000164027610",
+      "language": {
+        "code": "fr-CA",
+        "label": "French (Canada)",
+        "labelNative": "français (Canada)"
+      }
+    },
+    {
+      "id": "744000163889029",
+      "name": "Chef.fe de Produit - Marketing",
+      "uuid": "1640f5a0-61af-45b1-abb3-955de1d8753c",
+      "jobAdId": "0e2393d1-105e-4224-ac75-d4e7a211d828",
+      "defaultJobAd": false,
+      "refNumber": "REF32447O",
+      "company": {
+        "identifier": "Ubisoft2",
+        "name": "Ubisoft"
+      },
+      "releasedDate": "2026-11-26T14:55:13.759Z",
+      "location": {
+        "city": "Montreal",
+        "region": "QC",
+        "country": "ca",
+        "remote": false,
+        "hybrid": false,
+        "latitude": "45.5018869",
+        "longitude": "-73.56739189999999",
+        "fullLocation": "Montreal, QC, Canada"
+      },
+      "industry": {
+        "id": "entertainment",
+        "label": "Entertainment"
+      },
+      "department": {
+        "id": "13847731",
+        "label": "Ubisoft"
+      },
+      "function": {
+        "id": "marketing",
+        "label": "Marketing"
+      },
+      "typeOfEmployment": {
+        "id": "permanent",
+        "label": "Full-time"
+      },
+      "experienceLevel": {
+        "id": "mid_senior_level",
+        "label": "Mid-Senior Level"
+      },
+      "customField": [
+        {
+          "fieldId": "56c253c2e4b0cabf01d19d37",
+          "fieldLabel": "Organizational Unit",
+          "valueId": "21cb51c2-24e9-4088-8f65-52ce10f74bcf",
+          "valueLabel": "Montréal studio"
+        },
+        {
+          "fieldId": "5bb3995c6d8bc56bc081b87d",
+          "fieldLabel": "Contract",
+          "valueId": "b5a86fc0-2681-4b3c-98b6-b73a4be23ef1",
+          "valueLabel": "Permanent"
+        },
+        {
+          "fieldId": "6ada082b6ae170d3b7d5b0cc",
+          "fieldLabel": "MU/zone work location",
+          "valueId": "08889926-b1db-4491-a364-c178e54f2253",
+          "valueLabel": "Not applicable"
+        },
+        {
+          "fieldId": "68e4ce369c52964c7125078a",
+          "fieldLabel": "Job Family",
+          "valueId": "3248d469-5642-4951-b422-99637d061ac3",
+          "valueLabel": "Marketing"
+        },
+        {
+          "fieldId": "56d1aa7ae4b0a07f777a4ef4",
+          "fieldLabel": "Brands",
+          "valueId": "default",
+          "valueLabel": "Ubisoft"
+        },
+        {
+          "fieldId": "6904811aa8fa2db78e2ee2ed",
+          "fieldLabel": "Job  Function",
+          "valueId": "02ad9421-f3fb-4556-a742-0889f8895c5a",
+          "valueLabel": "Brand Management"
+        },
+        {
+          "fieldId": "691ca2ee342dfb96e5364508",
+          "fieldLabel": "Reference Job",
+          "valueId": "d19eac75-ed94-4886-b96a-5fc316304adc",
+          "valueLabel": "Brand Management Specialist"
+        },
+        {
+          "fieldId": "6a158e3c77b1f5657b57af9d",
+          "fieldLabel": "Management Unit L0&1 (New)",
+          "valueId": "e1df3931-286e-4c89-9b05-0d21a80c28de",
+          "valueLabel": "VANTAGE STUDIOS"
+        },
+        {
+          "fieldId": "58b7e4d0e4b09a6d37a0cd8b",
+          "fieldLabel": "Department",
+          "valueId": "13847731",
+          "valueLabel": "Ubisoft"
+        },
+        {
+          "fieldId": "COUNTRY",
+          "fieldLabel": "Country/Region",
+          "valueId": "ca",
+          "valueLabel": "Canada"
+        },
+        {
+          "fieldId": "6904797c56f594d5ed50988d",
+          "fieldLabel": "Work flexibility",
+          "valueId": "ccb10278-8410-4710-b0e7-698fc2195139",
+          "valueLabel": "Office-based"
+        },
+        {
+          "fieldId": "5def94650389ad3cc4be9d17",
+          "fieldLabel": "OU sub location (select when applicable)",
+          "valueId": "8282aec3-a755-4c6d-b27f-88e4344879af",
+          "valueLabel": "Canada"
+        }
+      ],
+      "visibility": "PUBLIC",
+      "ref": "https://api.smartrecruiters.com/v1/companies/Ubisoft2/postings/744000163889029",
+      "language": {
+        "code": "fr-CA",
+        "label": "French (Canada)",
+        "labelNative": "français (Canada)"
+      }
+    },
+    {
+      "id": "744000163888699",
+      "name": "Product Manager - Marketing",
+      "uuid": "158853ae-a5bd-4073-98e2-6d3654c9de89",
+      "jobAdId": "74efab41-0c5b-40f0-a262-44d78dfa6be7",
+      "defaultJobAd": true,
+      "refNumber": "REF32447O",
+      "company": {
+        "identifier": "Ubisoft2",
+        "name": "Ubisoft"
+      },
+      "releasedDate": "2026-11-26T14:54:36.108Z",
+      "location": {
+        "city": "Montreal",
+        "region": "QC",
+        "country": "ca",
+        "remote": false,
+        "hybrid": false,
+        "latitude": "45.5018869",
+        "longitude": "-73.56739189999999",
+        "fullLocation": "Montreal, QC, Canada"
+      },
+      "industry": {
+        "id": "entertainment",
+        "label": "Entertainment"
+      },
+      "department": {
+        "id": "13847731",
+        "label": "Ubisoft"
+      },
+      "function": {
+        "id": "marketing",
+        "label": "Marketing"
+      },
+      "typeOfEmployment": {
+        "id": "permanent",
+        "label": "Full-time"
+      },
+      "experienceLevel": {
+        "id": "mid_senior_level",
+        "label": "Mid-Senior Level"
+      },
+      "customField": [
+        {
+          "fieldId": "56c253c2e4b0cabf01d19d37",
+          "fieldLabel": "Organizational Unit",
+          "valueId": "21cb51c2-24e9-4088-8f65-52ce10f74bcf",
+          "valueLabel": "Montréal studio"
+        },
+        {
+          "fieldId": "5bb3995c6d8bc56bc081b87d",
+          "fieldLabel": "Contract",
+          "valueId": "b5a86fc0-2681-4b3c-98b6-b73a4be23ef1",
+          "valueLabel": "Permanent"
+        },
+        {
+          "fieldId": "6ada082b6ae170d3b7d5b0cc",
+          "fieldLabel": "MU/zone work location",
+          "valueId": "08889926-b1db-4491-a364-c178e54f2253",
+          "valueLabel": "Not applicable"
+        },
+        {
+          "fieldId": "68e4ce369c52964c7125078a",
+          "fieldLabel": "Job Family",
+          "valueId": "3248d469-5642-4951-b422-99637d061ac3",
+          "valueLabel": "Marketing"
+        },
+        {
+          "fieldId": "56d1aa7ae4b0a07f777a4ef4",
+          "fieldLabel": "Brands",
+          "valueId": "default",
+          "valueLabel": "Ubisoft"
+        },
+        {
+          "fieldId": "6904811aa8fa2db78e2ee2ed",
+          "fieldLabel": "Job  Function",
+          "valueId": "02ad9421-f3fb-4556-a742-0889f8895c5a",
+          "valueLabel": "Brand Management"
+        },
+        {
+          "fieldId": "691ca2ee342dfb96e5364508",
+          "fieldLabel": "Reference Job",
+          "valueId": "d19eac75-ed94-4886-b96a-5fc316304adc",
+          "valueLabel": "Brand Management Specialist"
+        },
+        {
+          "fieldId": "6a158e3c77b1f5657b57af9d",
+          "fieldLabel": "Management Unit L0&1 (New)",
+          "valueId": "e1df3931-286e-4c89-9b05-0d21a80c28de",
+          "valueLabel": "VANTAGE STUDIOS"
+        },
+        {
+          "fieldId": "58b7e4d0e4b09a6d37a0cd8b",
+          "fieldLabel": "Department",
+          "valueId": "13847731",
+          "valueLabel": "Ubisoft"
+        },
+        {
+          "fieldId": "COUNTRY",
+          "fieldLabel": "Country/Region",
+          "valueId": "ca",
+          "valueLabel": "Canada"
+        },
+        {
+          "fieldId": "6904797c56f594d5ed50988d",
+          "fieldLabel": "Work flexibility",
+          "valueId": "ccb10278-8410-4710-b0e7-698fc2195139",
+          "valueLabel": "Office-based"
+        },
+        {
+          "fieldId": "5def94650389ad3cc4be9d17",
+          "fieldLabel": "OU sub location (select when applicable)",
+          "valueId": "8282aec3-a755-4c6d-b27f-88e4344879af",
+          "valueLabel": "Canada"
+        }
+      ],
+      "visibility": "PUBLIC",
+      "ref": "https://api.smartrecruiters.com/v1/companies/Ubisoft2/postings/744000163888699",
+      "language": {
+        "code": "en",
+        "label": "English",
+        "labelNative": "English (US)"
+      }
+    },
+    {
+      "id": "744000163886979",
+      "name": "Data Scientist",
+      "uuid": "be2e5adf-0697-4fed-bd1f-b569085261ea",
+      "jobAdId": "27151e41-f78a-452e-a95b-e76498be5185",
+      "defaultJobAd": true,
+      "refNumber": "REF32383V",
+      "company": {
+        "identifier": "Ubisoft2",
+        "name": "Ubisoft"
+      },
+      "releasedDate": "2026-11-26T14:47:57.950Z",
+      "location": {
+        "city": "Barcelona",
+        "region": "CT",
+        "country": "es",
+        "remote": false,
+        "hybrid": false,
+        "latitude": "41.3874374",
+        "longitude": "2.1686496",
+        "fullLocation": "Barcelona, CT, Spain"
+      },
+      "industry": {
+        "id": "computer_games",
+        "label": "Computer Games"
+      },
+      "department": {
+        "id": "13847731",
+        "label": "Ubisoft"
+      },
+      "function": {
+        "id": "art_creative",
+        "label": "Art/Creative"
+      },
+      "typeOfEmployment": {
+        "id": "permanent",
+        "label": "Full-time"
+      },
+      "experienceLevel": {
+        "id": "mid_senior_level",
+        "label": "Mid-Senior Level"
+      },
+      "customField": [
+        {
+          "fieldId": "56c253c2e4b0cabf01d19d37",
+          "fieldLabel": "Organizational Unit",
+          "valueId": "024affc9-40fb-4514-8167-91cf33f214c1",
+          "valueLabel": "Barcelona mobile studio"
+        },
+        {
+          "fieldId": "5bb3995c6d8bc56bc081b87d",
+          "fieldLabel": "Contract",
+          "valueId": "13fc9592-054a-487d-9188-bae103fb70af",
+          "valueLabel": "Fixed Term"
+        },
+        {
+          "fieldId": "6ada082b6ae170d3b7d5b0cc",
+          "fieldLabel": "MU/zone work location",
+          "valueId": "08889926-b1db-4491-a364-c178e54f2253",
+          "valueLabel": "Not applicable"
+        },
+        {
+          "fieldId": "68e4ce369c52964c7125078a",
+          "fieldLabel": "Job Family",
+          "valueId": "0642822f-d4c7-4982-b407-d55c6406ba95",
+          "valueLabel": "Data"
+        },
+        {
+          "fieldId": "56d1aa7ae4b0a07f777a4ef4",
+          "fieldLabel": "Brands",
+          "valueId": "default",
+          "valueLabel": "Ubisoft"
+        },
+        {
+          "fieldId": "6904811aa8fa2db78e2ee2ed",
+          "fieldLabel": "Job  Function",
+          "valueId": "dd4858f3-8c98-496e-b6fe-9389bfc2196d",
+          "valueLabel": "Data Utilization"
+        },
+        {
+          "fieldId": "691ca2ee342dfb96e5364508",
+          "fieldLabel": "Reference Job",
+          "valueId": "547215ed-3ede-4715-9ec9-3dee76a313ce",
+          "valueLabel": "Data Scientist"
+        },
+        {
+          "fieldId": "6a158e3c77b1f5657b57af9d",
+          "fieldLabel": "Management Unit L0&1 (New)",
+          "valueId": "b81b9e8d-9a58-4812-8c45-dccf86f97e20",
+          "valueLabel": "CREATIVE HOUSE 3-5"
+        },
+        {
+          "fieldId": "58b7e4d0e4b09a6d37a0cd8b",
+          "fieldLabel": "Department",
+          "valueId": "13847731",
+          "valueLabel": "Ubisoft"
+        },
+        {
+          "fieldId": "COUNTRY",
+          "fieldLabel": "Country/Region",
+          "valueId": "es",
+          "valueLabel": "Spain"
+        },
+        {
+          "fieldId": "5937f94ee4b0e8ba74f2a99c",
+          "fieldLabel": "Management Unit L2 (New)",
+          "valueId": "66f6d349-1277-47f7-9692-d07754e11cc4",
+          "valueLabel": "CREATIVE HOUSE 5"
+        },
+        {
+          "fieldId": "6904797c56f594d5ed50988d",
+          "fieldLabel": "Work flexibility",
+          "valueId": "ccb10278-8410-4710-b0e7-698fc2195139",
+          "valueLabel": "Office-based"
+        },
+        {
+          "fieldId": "5def94650389ad3cc4be9d17",
+          "fieldLabel": "OU sub location (select when applicable)",
+          "valueId": "ac8ae7ad-70a6-491d-b848-4625c10b9609",
+          "valueLabel": "N/A"
+        }
+      ],
+      "visibility": "PUBLIC",
+      "ref": "https://api.smartrecruiters.com/v1/companies/Ubisoft2/postings/744000163886979",
+      "language": {
+        "code": "en-GB",
+        "label": "English (UK)",
+        "labelNative": "English (UK)"
+      }
+    },
+    {
+      "id": "744000163854970",
+      "name": "Stage - 6 mois - Level Artist (F/H/NB) [AAA Project] - Janvier 2027",
+      "uuid": "ed645c88-2cc1-4ff7-8d8d-a245c8dd3444",
+      "jobAdId": "9569d9b3-58e0-4b77-b2f4-24d25510374b",
+      "defaultJobAd": true,
+      "refNumber": "REF32428O",
+      "company": {
+        "identifier": "Ubisoft2",
+        "name": "Ubisoft"
+      },
+      "releasedDate": "2026-11-26T11:23:53.427Z",
+      "location": {
+        "city": "Annecy",
+        "region": "Auvergne-Rhône-Alpes",
+        "country": "fr",
+        "remote": false,
+        "hybrid": false,
+        "latitude": "45.9058956",
+        "longitude": "6.1259117",
+        "fullLocation": "Annecy, Auvergne-Rhône-Alpes, France"
+      },
+      "industry": {
+        "id": "entertainment",
+        "label": "Entertainment"
+      },
+      "department": {
+        "id": "13847731",
+        "label": "Ubisoft"
+      },
+      "function": {
+        "id": "art_creative",
+        "label": "Art/Creative"
+      },
+      "typeOfEmployment": {
+        "id": "permanent",
+        "label": "Full-time"
+      },
+      "experienceLevel": {
+        "id": "internship",
+        "label": "Internship"
+      },
+      "customField": [
+        {
+          "fieldId": "56c253c2e4b0cabf01d19d37",
+          "fieldLabel": "Organizational Unit",
+          "valueId": "432993ab-6da4-49ff-9ad6-0a04b18fa0d7",
+          "valueLabel": "Annecy studio"
+        },
+        {
+          "fieldId": "5bb3995c6d8bc56bc081b87d",
+          "fieldLabel": "Contract",
+          "valueId": "f932c7ce-c2d6-47b0-bce3-ff3b6f1fa952",
+          "valueLabel": "Internship"
+        },
+        {
+          "fieldId": "6ada082b6ae170d3b7d5b0cc",
+          "fieldLabel": "MU/zone work location",
+          "valueId": "08889926-b1db-4491-a364-c178e54f2253",
+          "valueLabel": "Not applicable"
+        },
+        {
+          "fieldId": "68e4ce369c52964c7125078a",
+          "fieldLabel": "Job Family",
+          "valueId": "f0fbddbb-5538-41ec-a9ea-849548505b2d",
+          "valueLabel": "Art"
+        },
+        {
+          "fieldId": "56d1aa7ae4b0a07f777a4ef4",
+          "fieldLabel": "Brands",
+          "valueId": "default",
+          "valueLabel": "Ubisoft"
+        },
+        {
+          "fieldId": "6904811aa8fa2db78e2ee2ed",
+          "fieldLabel": "Job  Function",
+          "valueId": "8fddd904-710a-4cec-b785-ac7e313a2844",
+          "valueLabel": "Visual Art"
+        },
+        {
+          "fieldId": "691ca2ee342dfb96e5364508",
+          "fieldLabel": "Reference Job",
+          "valueId": "71c3ca18-8cd5-494e-b29b-e3271e5393d3",
+          "valueLabel": "Visual Art Trainee"
+        },
+        {
+          "fieldId": "6a158e3c77b1f5657b57af9d",
+          "fieldLabel": "Management Unit L0&1 (New)",
+          "valueId": "36d02bfd-569a-4aef-9905-8679f578380c",
+          "valueLabel": "CREATIVE NETWORK & PORTFOLIO DEVELOPMENT"
+        },
+        {
+          "fieldId": "58b7e4d0e4b09a6d37a0cd8b",
+          "fieldLabel": "Department",
+          "valueId": "13847731",
+          "valueLabel": "Ubisoft"
+        },
+        {
+          "fieldId": "COUNTRY",
+          "fieldLabel": "Country/Region",
+          "valueId": "fr",
+          "valueLabel": "France"
+        },
+        {
+          "fieldId": "5937f94ee4b0e8ba74f2a99c",
+          "fieldLabel": "Management Unit L2 (New)",
+          "valueId": "ce90b297-d1c4-4304-ad75-9741b1542647",
+          "valueLabel": "CREATIVE NETWORK"
+        },
+        {
+          "fieldId": "6904797c56f594d5ed50988d",
+          "fieldLabel": "Work flexibility",
+          "valueId": "ccb10278-8410-4710-b0e7-698fc2195139",
+          "valueLabel": "Office-based"
+        },
+        {
+          "fieldId": "5def94650389ad3cc4be9d17",
+          "fieldLabel": "OU sub location (select when applicable)",
+          "valueId": "ac8ae7ad-70a6-491d-b848-4625c10b9609",
+          "valueLabel": "N/A"
+        }
+      ],
+      "visibility": "PUBLIC",
+      "ref": "https://api.smartrecruiters.com/v1/companies/Ubisoft2/postings/744000163854970",
+      "creator": {
+        "name": "Anna Konwinski"
+      },
+      "language": {
+        "code": "fr",
+        "label": "French",
+        "labelNative": "français"
+      }
+    },
+    {
+      "id": "744000163855239",
+      "name": "Stage - 6 mois - Level Designer (F/H/NB) [AAA Project]  - Janvier 2027",
+      "uuid": "f1da831c-2f23-4ed9-9c77-66022c9b651e",
+      "jobAdId": "8b56f6fe-e064-422c-83a6-756695ab17f6",
+      "defaultJobAd": true,
+      "refNumber": "REF32429Y",
+      "company": {
+        "identifier": "Ubisoft2",
+        "name": "Ubisoft"
+      },
+      "releasedDate": "2026-11-26T11:23:02.265Z",
+      "location": {
+        "city": "Annecy",
+        "region": "Auvergne-Rhône-Alpes",
+        "country": "fr",
+        "remote": false,
+        "hybrid": false,
+        "latitude": "45.9058956",
+        "longitude": "6.1259117",
+        "fullLocation": "Annecy, Auvergne-Rhône-Alpes, France"
+      },
+      "industry": {
+        "id": "entertainment",
+        "label": "Entertainment"
+      },
+      "department": {
+        "id": "13847731",
+        "label": "Ubisoft"
+      },
+      "function": {
+        "id": "design",
+        "label": "Design"
+      },
+      "typeOfEmployment": {
+        "id": "permanent",
+        "label": "Full-time"
+      },
+      "experienceLevel": {
+        "id": "internship",
+        "label": "Internship"
+      },
+      "customField": [
+        {
+          "fieldId": "56c253c2e4b0cabf01d19d37",
+          "fieldLabel": "Organizational Unit",
+          "valueId": "432993ab-6da4-49ff-9ad6-0a04b18fa0d7",
+          "valueLabel": "Annecy studio"
+        },
+        {
+          "fieldId": "5bb3995c6d8bc56bc081b87d",
+          "fieldLabel": "Contract",
+          "valueId": "f932c7ce-c2d6-47b0-bce3-ff3b6f1fa952",
+          "valueLabel": "Internship"
+        },
+        {
+          "fieldId": "6ada082b6ae170d3b7d5b0cc",
+          "fieldLabel": "MU/zone work location",
+          "valueId": "08889926-b1db-4491-a364-c178e54f2253",
+          "valueLabel": "Not applicable"
+        },
+        {
+          "fieldId": "68e4ce369c52964c7125078a",
+          "fieldLabel": "Job Family",
+          "valueId": "7e77a2d9-aaf8-4ca7-b0bd-8c1ce4a9de00",
+          "valueLabel": "Design"
+        },
+        {
+          "fieldId": "56d1aa7ae4b0a07f777a4ef4",
+          "fieldLabel": "Brands",
+          "valueId": "default",
+          "valueLabel": "Ubisoft"
+        },
+        {
+          "fieldId": "6904811aa8fa2db78e2ee2ed",
+          "fieldLabel": "Job  Function",
+          "valueId": "8af67924-6338-458e-ac77-3a89564e0a54",
+          "valueLabel": "Level Design"
+        },
+        {
+          "fieldId": "691ca2ee342dfb96e5364508",
+          "fieldLabel": "Reference Job",
+          "valueId": "17188c43-7dc1-493b-838d-881aba62ec53",
+          "valueLabel": "Level Design Trainee"
+        },
+        {
+          "fieldId": "6a158e3c77b1f5657b57af9d",
+          "fieldLabel": "Management Unit L0&1 (New)",
+          "valueId": "36d02bfd-569a-4aef-9905-8679f578380c",
+          "valueLabel": "CREATIVE NETWORK & PORTFOLIO DEVELOPMENT"
+        },
+        {
+          "fieldId": "58b7e4d0e4b09a6d37a0cd8b",
+          "fieldLabel": "Department",
+          "valueId": "13847731",
+          "valueLabel": "Ubisoft"
+        },
+        {
+          "fieldId": "COUNTRY",
+          "fieldLabel": "Country/Region",
+          "valueId": "fr",
+          "valueLabel": "France"
+        },
+        {
+          "fieldId": "5937f94ee4b0e8ba74f2a99c",
+          "fieldLabel": "Management Unit L2 (New)",
+          "valueId": "ce90b297-d1c4-4304-ad75-9741b1542647",
+          "valueLabel": "CREATIVE NETWORK"
+        },
+        {
+          "fieldId": "6904797c56f594d5ed50988d",
+          "fieldLabel": "Work flexibility",
+          "valueId": "ccb10278-8410-4710-b0e7-698fc2195139",
+          "valueLabel": "Office-based"
+        },
+        {
+          "fieldId": "5def94650389ad3cc4be9d17",
+          "fieldLabel": "OU sub location (select when applicable)",
+          "valueId": "ac8ae7ad-70a6-491d-b848-4625c10b9609",
+          "valueLabel": "N/A"
+        }
+      ],
+      "visibility": "PUBLIC",
+      "ref": "https://api.smartrecruiters.com/v1/companies/Ubisoft2/postings/744000163855239",
+      "creator": {
+        "name": "Anna Konwinski"
+      },
+      "language": {
+        "code": "fr",
+        "label": "French",
+        "labelNative": "français"
+      }
+    },
+    {
+      "id": "744000163845989",
+      "name": "Talent Acquisition & Internal Mobility Manager, Northern & Eastern Europe ",
+      "uuid": "e36e5642-d476-475c-96bb-408470229d91",
+      "jobAdId": "848d9899-062f-425a-bc40-68dd04da638b",
+      "defaultJobAd": false,
+      "refNumber": "REF32442O",
+      "company": {
+        "identifier": "Ubisoft2",
+        "name": "Ubisoft"
+      },
+      "releasedDate": "2026-11-26T10:28:28.080Z",
+      "location": {
+        "city": "Bucharest",
+        "region": "Bucharest",
+        "country": "ro",
+        "remote": false,
+        "hybrid": false,
+        "latitude": "44.4267674",
+        "longitude": "26.1025384",
+        "fullLocation": "Bucharest, Bucharest, Romania"
+      },
+      "industry": {
+        "id": "entertainment",
+        "label": "Entertainment"
+      },
+      "department": {
+        "id": "13847731",
+        "label": "Ubisoft"
+      },
+      "function": {
+        "id": "human_resources",
+        "label": "Human Resources"
+      },
+      "typeOfEmployment": {
+        "id": "permanent",
+        "label": "Full-time"
+      },
+      "experienceLevel": {
+        "id": "associate",
+        "label": "Associate"
+      },
+      "customField": [
+        {
+          "fieldId": "56c253c2e4b0cabf01d19d37",
+          "fieldLabel": "Organizational Unit",
+          "valueId": "7862c554-1fb0-4d27-8f72-34c74ba3c5af",
+          "valueLabel": "Massive studio"
+        },
+        {
+          "fieldId": "5bb3995c6d8bc56bc081b87d",
+          "fieldLabel": "Contract",
+          "valueId": "b5a86fc0-2681-4b3c-98b6-b73a4be23ef1",
+          "valueLabel": "Permanent"
+        },
+        {
+          "fieldId": "6ada082b6ae170d3b7d5b0cc",
+          "fieldLabel": "MU/zone work location",
+          "valueId": "08889926-b1db-4491-a364-c178e54f2253",
+          "valueLabel": "Not applicable"
+        },
+        {
+          "fieldId": "68e4ce369c52964c7125078a",
+          "fieldLabel": "Job Family",
+          "valueId": "0fef8861-6d3d-47c5-bedc-f738a1ecb89f",
+          "valueLabel": "Human Resources"
+        },
+        {
+          "fieldId": "56d1aa7ae4b0a07f777a4ef4",
+          "fieldLabel": "Brands",
+          "valueId": "a77fbdb5-d4cc-4f16-b5c7-de6841486b03",
+          "valueLabel": "Ubisoft Exec Recruiting"
+        },
+        {
+          "fieldId": "6904811aa8fa2db78e2ee2ed",
+          "fieldLabel": "Job  Function",
+          "valueId": "2f0a663a-f88f-40c3-b577-99697a6e7ee3",
+          "valueLabel": "Talent Acquisition"
+        },
+        {
+          "fieldId": "691ca2ee342dfb96e5364508",
+          "fieldLabel": "Reference Job",
+          "valueId": "b3665e92-9a95-4db5-b50f-4e4d902f12bb",
+          "valueLabel": "Talent Acquisition Lead"
+        },
+        {
+          "fieldId": "6a158e3c77b1f5657b57af9d",
+          "fieldLabel": "Management Unit L0&1 (New)",
+          "valueId": "62637202-e40e-4b9b-b287-b354affa8ddc",
+          "valueLabel": "CORPORATE"
+        },
+        {
+          "fieldId": "58b7e4d0e4b09a6d37a0cd8b",
+          "fieldLabel": "Department",
+          "valueId": "13847731",
+          "valueLabel": "Ubisoft"
+        },
+        {
+          "fieldId": "COUNTRY",
+          "fieldLabel": "Country/Region",
+          "valueId": "se",
+          "valueLabel": "Sweden"
+        },
+        {
+          "fieldId": "6904797c56f594d5ed50988d",
+          "fieldLabel": "Work flexibility",
+          "valueId": "ccb10278-8410-4710-b0e7-698fc2195139",
+          "valueLabel": "Office-based"
+        },
+        {
+          "fieldId": "5def94650389ad3cc4be9d17",
+          "fieldLabel": "OU sub location (select when applicable)",
+          "valueId": "ac8ae7ad-70a6-491d-b848-4625c10b9609",
+          "valueLabel": "N/A"
+        }
+      ],
+      "visibility": "PUBLIC",
+      "ref": "https://api.smartrecruiters.com/v1/companies/Ubisoft2/postings/744000163845989",
+      "language": {
+        "code": "en-GB",
+        "label": "English (UK)",
+        "labelNative": "English (UK)"
+      }
+    },
+    {
+      "id": "744000163845669",
+      "name": "Talent Acquisition & Internal Mobility Manager, Northern & Eastern Europe ",
+      "uuid": "68c2f142-f3cb-48a8-82f8-156cc382b24b",
+      "jobAdId": "8e23d641-05b1-43b2-9a6a-33f3aee8aa1d",
+      "defaultJobAd": true,
+      "refNumber": "REF32442O",
+      "company": {
+        "identifier": "Ubisoft2",
+        "name": "Ubisoft"
+      },
+      "releasedDate": "2026-11-26T10:27:14.526Z",
+      "location": {
+        "city": "Malmö",
+        "region": "Skåne County",
+        "country": "se",
+        "remote": false,
+        "hybrid": false,
+        "latitude": "55.604981",
+        "longitude": "13.003822",
+        "fullLocation": "Malmö, Skåne County, Sweden"
+      },
+      "industry": {
+        "id": "entertainment",
+        "label": "Entertainment"
+      },
+      "department": {
+        "id": "13847731",
+        "label": "Ubisoft"
+      },
+      "function": {
+        "id": "human_resources",
+        "label": "Human Resources"
+      },
+      "typeOfEmployment": {
+        "id": "permanent",
+        "label": "Full-time"
+      },
+      "experienceLevel": {
+        "id": "associate",
+        "label": "Associate"
+      },
+      "customField": [
+        {
+          "fieldId": "56c253c2e4b0cabf01d19d37",
+          "fieldLabel": "Organizational Unit",
+          "valueId": "7862c554-1fb0-4d27-8f72-34c74ba3c5af",
+          "valueLabel": "Massive studio"
+        },
+        {
+          "fieldId": "5bb3995c6d8bc56bc081b87d",
+          "fieldLabel": "Contract",
+          "valueId": "b5a86fc0-2681-4b3c-98b6-b73a4be23ef1",
+          "valueLabel": "Permanent"
+        },
+        {
+          "fieldId": "6ada082b6ae170d3b7d5b0cc",
+          "fieldLabel": "MU/zone work location",
+          "valueId": "08889926-b1db-4491-a364-c178e54f2253",
+          "valueLabel": "Not applicable"
+        },
+        {
+          "fieldId": "68e4ce369c52964c7125078a",
+          "fieldLabel": "Job Family",
+          "valueId": "0fef8861-6d3d-47c5-bedc-f738a1ecb89f",
+          "valueLabel": "Human Resources"
+        },
+        {
+          "fieldId": "56d1aa7ae4b0a07f777a4ef4",
+          "fieldLabel": "Brands",
+          "valueId": "a77fbdb5-d4cc-4f16-b5c7-de6841486b03",
+          "valueLabel": "Ubisoft Exec Recruiting"
+        },
+        {
+          "fieldId": "6904811aa8fa2db78e2ee2ed",
+          "fieldLabel": "Job  Function",
+          "valueId": "2f0a663a-f88f-40c3-b577-99697a6e7ee3",
+          "valueLabel": "Talent Acquisition"
+        },
+        {
+          "fieldId": "691ca2ee342dfb96e5364508",
+          "fieldLabel": "Reference Job",
+          "valueId": "b3665e92-9a95-4db5-b50f-4e4d902f12bb",
+          "valueLabel": "Talent Acquisition Lead"
+        },
+        {
+          "fieldId": "6a158e3c77b1f5657b57af9d",
+          "fieldLabel": "Management Unit L0&1 (New)",
+          "valueId": "62637202-e40e-4b9b-b287-b354affa8ddc",
+          "valueLabel": "CORPORATE"
+        },
+        {
+          "fieldId": "58b7e4d0e4b09a6d37a0cd8b",
+          "fieldLabel": "Department",
+          "valueId": "13847731",
+          "valueLabel": "Ubisoft"
+        },
+        {
+          "fieldId": "COUNTRY",
+          "fieldLabel": "Country/Region",
+          "valueId": "se",
+          "valueLabel": "Sweden"
+        },
+        {
+          "fieldId": "6904797c56f594d5ed50988d",
+          "fieldLabel": "Work flexibility",
+          "valueId": "ccb10278-8410-4710-b0e7-698fc2195139",
+          "valueLabel": "Office-based"
+        },
+        {
+          "fieldId": "5def94650389ad3cc4be9d17",
+          "fieldLabel": "OU sub location (select when applicable)",
+          "valueId": "ac8ae7ad-70a6-491d-b848-4625c10b9609",
+          "valueLabel": "N/A"
+        }
+      ],
+      "visibility": "PUBLIC",
+      "ref": "https://api.smartrecruiters.com/v1/companies/Ubisoft2/postings/744000163845669",
+      "language": {
+        "code": "en-GB",
+        "label": "English (UK)",
+        "labelNative": "English (UK)"
+      },
+      "unpublishOn": "2026-12-06T00:00:00.000Z"
+    },
+    {
+      "id": "744000163733078",
+      "name": "VFX Artist - March of Giants",
+      "uuid": "82d4a4fd-b217-4f1a-85f0-92aaeba9014c",
+      "jobAdId": "5158dbf8-3ef7-4aaa-9eb8-0766e9f916bc",
+      "defaultJobAd": false,
+      "refNumber": "REF32331C",
+      "company": {
+        "identifier": "Ubisoft2",
+        "name": "Ubisoft"
+      },
+      "releasedDate": "2026-11-25T16:49:36.195Z",
+      "location": {
+        "city": "Montreal",
+        "region": "QC",
+        "country": "ca",
+        "remote": false,
+        "hybrid": false,
+        "latitude": "45.5018869",
+        "longitude": "-73.56739189999999",
+        "fullLocation": "Montreal, QC, Canada"
+      },
+      "industry": {
+        "id": "computer_games",
+        "label": "Computer Games"
+      },
+      "department": {
+        "id": "13847731",
+        "label": "Ubisoft"
+      },
+      "function": {
+        "id": "art_creative",
+        "label": "Art/Creative"
+      },
+      "typeOfEmployment": {
+        "id": "permanent",
+        "label": "Full-time"
+      },
+      "experienceLevel": {
+        "id": "mid_senior_level",
+        "label": "Mid-Senior Level"
+      },
+      "customField": [
+        {
+          "fieldId": "56c253c2e4b0cabf01d19d37",
+          "fieldLabel": "Organizational Unit",
+          "valueId": "21cb51c2-24e9-4088-8f65-52ce10f74bcf",
+          "valueLabel": "Montréal studio"
+        },
+        {
+          "fieldId": "56c2539de4b0cabf01d19d36",
+          "fieldLabel": "Recruitment Programs",
+          "valueId": "cb9660da-dde8-48ec-ba09-d33d9bb77edc",
+          "valueLabel": "N/A"
+        },
+        {
+          "fieldId": "5bb3995c6d8bc56bc081b87d",
+          "fieldLabel": "Contract",
+          "valueId": "b5a86fc0-2681-4b3c-98b6-b73a4be23ef1",
+          "valueLabel": "Permanent"
+        },
+        {
+          "fieldId": "6ada082b6ae170d3b7d5b0cc",
+          "fieldLabel": "MU/zone work location",
+          "valueId": "3af4aecb-6242-4c3a-b822-5582a2c95d50",
+          "valueLabel": "Any Canadian Ubisoft Location"
+        },
+        {
+          "fieldId": "68e4ce369c52964c7125078a",
+          "fieldLabel": "Job Family",
+          "valueId": "f0fbddbb-5538-41ec-a9ea-849548505b2d",
+          "valueLabel": "Art"
+        },
+        {
+          "fieldId": "56d1aa7ae4b0a07f777a4ef4",
+          "fieldLabel": "Brands",
+          "valueId": "default",
+          "valueLabel": "Ubisoft"
+        },
+        {
+          "fieldId": "6904811aa8fa2db78e2ee2ed",
+          "fieldLabel": "Job  Function",
+          "valueId": "8fddd904-710a-4cec-b785-ac7e313a2844",
+          "valueLabel": "Visual Art"
+        },
+        {
+          "fieldId": "691ca2ee342dfb96e5364508",
+          "fieldLabel": "Reference Job",
+          "valueId": "685cc23d-29fe-4719-9248-508120d59f8e",
+          "valueLabel": "VFX/Lighting Artist"
+        },
+        {
+          "fieldId": "6a158e3c77b1f5657b57af9d",
+          "fieldLabel": "Management Unit L0&1 (New)",
+          "valueId": "bcf70a0a-6bfc-42f2-9485-c329726bcba6",
+          "valueLabel": "MASSIVE ENTERTAINMENT"
+        },
+        {
+          "fieldId": "58b7e4d0e4b09a6d37a0cd8b",
+          "fieldLabel": "Department",
+          "valueId": "13847731",
+          "valueLabel": "Ubisoft"
+        },
+        {
+          "fieldId": "COUNTRY",
+          "fieldLabel": "Country/Region",
+          "valueId": "ca",
+          "valueLabel": "Canada"
+        },
+        {
+          "fieldId": "6904797c56f594d5ed50988d",
+          "fieldLabel": "Work flexibility",
+          "valueId": "ccb10278-8410-4710-b0e7-698fc2195139",
+          "valueLabel": "Office-based"
+        },
+        {
+          "fieldId": "5def94650389ad3cc4be9d17",
+          "fieldLabel": "OU sub location (select when applicable)",
+          "valueId": "8282aec3-a755-4c6d-b27f-88e4344879af",
+          "valueLabel": "Canada"
+        }
+      ],
+      "visibility": "PUBLIC",
+      "ref": "https://api.smartrecruiters.com/v1/companies/Ubisoft2/postings/744000163733078",
+      "language": {
+        "code": "en",
+        "label": "English",
+        "labelNative": "English (US)"
+      }
+    },
+    {
+      "id": "744000163731231",
+      "name": "Artiste d'effets spéciaux - March of Giants",
+      "uuid": "95c6db4c-7373-416e-bc76-b6112148f810",
+      "jobAdId": "7f47446f-7c25-449a-aeae-5f430b44b385",
+      "defaultJobAd": true,
+      "refNumber": "REF32331C",
+      "company": {
+        "identifier": "Ubisoft2",
+        "name": "Ubisoft"
+      },
+      "releasedDate": "2026-11-25T16:48:49.963Z",
+      "location": {
+        "city": "Montreal",
+        "region": "QC",
+        "country": "ca",
+        "remote": false,
+        "hybrid": false,
+        "latitude": "45.5018869",
+        "longitude": "-73.56739189999999",
+        "fullLocation": "Montreal, QC, Canada"
+      },
+      "industry": {
+        "id": "computer_games",
+        "label": "Computer Games"
+      },
+      "department": {
+        "id": "13847731",
+        "label": "Ubisoft"
+      },
+      "function": {
+        "id": "art_creative",
+        "label": "Art/Creative"
+      },
+      "typeOfEmployment": {
+        "id": "permanent",
+        "label": "Full-time"
+      },
+      "experienceLevel": {
+        "id": "mid_senior_level",
+        "label": "Mid-Senior Level"
+      },
+      "customField": [
+        {
+          "fieldId": "56c253c2e4b0cabf01d19d37",
+          "fieldLabel": "Organizational Unit",
+          "valueId": "21cb51c2-24e9-4088-8f65-52ce10f74bcf",
+          "valueLabel": "Montréal studio"
+        },
+        {
+          "fieldId": "56c2539de4b0cabf01d19d36",
+          "fieldLabel": "Recruitment Programs",
+          "valueId": "cb9660da-dde8-48ec-ba09-d33d9bb77edc",
+          "valueLabel": "N/A"
+        },
+        {
+          "fieldId": "5bb3995c6d8bc56bc081b87d",
+          "fieldLabel": "Contract",
+          "valueId": "b5a86fc0-2681-4b3c-98b6-b73a4be23ef1",
+          "valueLabel": "Permanent"
+        },
+        {
+          "fieldId": "6ada082b6ae170d3b7d5b0cc",
+          "fieldLabel": "MU/zone work location",
+          "valueId": "3af4aecb-6242-4c3a-b822-5582a2c95d50",
+          "valueLabel": "Any Canadian Ubisoft Location"
+        },
+        {
+          "fieldId": "68e4ce369c52964c7125078a",
+          "fieldLabel": "Job Family",
+          "valueId": "f0fbddbb-5538-41ec-a9ea-849548505b2d",
+          "valueLabel": "Art"
+        },
+        {
+          "fieldId": "56d1aa7ae4b0a07f777a4ef4",
+          "fieldLabel": "Brands",
+          "valueId": "default",
+          "valueLabel": "Ubisoft"
+        },
+        {
+          "fieldId": "6904811aa8fa2db78e2ee2ed",
+          "fieldLabel": "Job  Function",
+          "valueId": "8fddd904-710a-4cec-b785-ac7e313a2844",
+          "valueLabel": "Visual Art"
+        },
+        {
+          "fieldId": "691ca2ee342dfb96e5364508",
+          "fieldLabel": "Reference Job",
+          "valueId": "685cc23d-29fe-4719-9248-508120d59f8e",
+          "valueLabel": "VFX/Lighting Artist"
+        },
+        {
+          "fieldId": "6a158e3c77b1f5657b57af9d",
+          "fieldLabel": "Management Unit L0&1 (New)",
+          "valueId": "bcf70a0a-6bfc-42f2-9485-c329726bcba6",
+          "valueLabel": "MASSIVE ENTERTAINMENT"
+        },
+        {
+          "fieldId": "58b7e4d0e4b09a6d37a0cd8b",
+          "fieldLabel": "Department",
+          "valueId": "13847731",
+          "valueLabel": "Ubisoft"
+        },
+        {
+          "fieldId": "COUNTRY",
+          "fieldLabel": "Country/Region",
+          "valueId": "ca",
+          "valueLabel": "Canada"
+        },
+        {
+          "fieldId": "6904797c56f594d5ed50988d",
+          "fieldLabel": "Work flexibility",
+          "valueId": "ccb10278-8410-4710-b0e7-698fc2195139",
+          "valueLabel": "Office-based"
+        },
+        {
+          "fieldId": "5def94650389ad3cc4be9d17",
+          "fieldLabel": "OU sub location (select when applicable)",
+          "valueId": "8282aec3-a755-4c6d-b27f-88e4344879af",
+          "valueLabel": "Canada"
+        }
+      ],
+      "visibility": "PUBLIC",
+      "ref": "https://api.smartrecruiters.com/v1/companies/Ubisoft2/postings/744000163731231",
+      "language": {
+        "code": "fr-CA",
+        "label": "French (Canada)",
+        "labelNative": "français (Canada)"
+      }
+    }
+  ]
+}

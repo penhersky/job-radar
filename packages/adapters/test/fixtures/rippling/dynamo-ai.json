@@ -1,0 +1,323 @@
+{
+  "items": [
+    {
+      "id": "a0d3d511-a186-4649-89f4-19dcda44be01",
+      "name": "AI Compliance Strategy Associate (NYC)",
+      "url": "https://ats.rippling.com/dynamo-ai/jobs/a0d3d511-a186-4649-89f4-19dcda44be01",
+      "department": {
+        "name": "Sales & Marketing",
+        "displayName": "Sales & Marketing"
+      },
+      "locations": [
+        {
+          "name": "New York, NY",
+          "country": "United States",
+          "countryCode": "US",
+          "state": "New York",
+          "stateCode": "NY",
+          "city": "New York",
+          "workplaceType": "REMOTE"
+        }
+      ],
+      "language": "en-US"
+    },
+    {
+      "id": "a897b3fb-b79e-4ebb-9425-d53a6c5374f1",
+      "name": "AI Compliance Strategy Manager (UK)",
+      "url": "https://ats.rippling.com/dynamo-ai/jobs/a897b3fb-b79e-4ebb-9425-d53a6c5374f1",
+      "department": {
+        "name": "Sales & Marketing",
+        "displayName": "Sales & Marketing"
+      },
+      "locations": [
+        {
+          "name": "London, United Kingdom",
+          "country": "United Kingdom",
+          "countryCode": "GB",
+          "state": "England",
+          "stateCode": "ENG",
+          "city": "London",
+          "workplaceType": "REMOTE"
+        }
+      ],
+      "language": "en-GB"
+    },
+    {
+      "id": "679068bb-005f-4bf6-9fed-8bfb68b9e157",
+      "name": "Forward Deployed Strategist",
+      "url": "https://ats.rippling.com/dynamo-ai/jobs/679068bb-005f-4bf6-9fed-8bfb68b9e157",
+      "department": {
+        "name": "Sales & Marketing",
+        "displayName": "Sales & Marketing"
+      },
+      "locations": [
+        {
+          "name": "London, United Kingdom",
+          "country": "United Kingdom",
+          "countryCode": "GB",
+          "state": "England",
+          "stateCode": "ENG",
+          "city": "London",
+          "workplaceType": "REMOTE"
+        }
+      ],
+      "language": "en-US"
+    },
+    {
+      "id": "0e78b5f5-b2d9-4262-a384-e6769d6effdf",
+      "name": "Forward Deployed Strategist (Singapore)",
+      "url": "https://ats.rippling.com/dynamo-ai/jobs/0e78b5f5-b2d9-4262-a384-e6769d6effdf",
+      "department": {
+        "name": "Sales & Marketing",
+        "displayName": "Sales & Marketing"
+      },
+      "locations": [
+        {
+          "name": "Singapore",
+          "country": "Singapore",
+          "countryCode": "SG",
+          "state": null,
+          "stateCode": null,
+          "city": null,
+          "workplaceType": "REMOTE"
+        }
+      ],
+      "language": "en-US"
+    },
+    {
+      "id": "cc4c692f-a2b0-4ac9-a35b-ad785e724c5a",
+      "name": "Senior Forward Deployed Strategist, Public Sector",
+      "url": "https://ats.rippling.com/dynamo-ai/jobs/cc4c692f-a2b0-4ac9-a35b-ad785e724c5a",
+      "department": {
+        "name": "Sales & Marketing",
+        "displayName": "Sales & Marketing"
+      },
+      "locations": [
+        {
+          "name": "Washington, DC",
+          "country": "United States",
+          "countryCode": "US",
+          "state": "District of Columbia",
+          "stateCode": "DC",
+          "city": "Washington",
+          "workplaceType": "REMOTE"
+        }
+      ],
+      "language": "en-US"
+    },
+    {
+      "id": "385892a4-5db8-4f38-a014-021bbf6c032b",
+      "name": "Senior Forward Deployment Strategist",
+      "url": "https://ats.rippling.com/dynamo-ai/jobs/385892a4-5db8-4f38-a014-021bbf6c032b",
+      "department": {
+        "name": "Sales & Marketing",
+        "displayName": "Sales & Marketing"
+      },
+      "locations": [
+        {
+          "name": "New York, NY",
+          "country": "United States",
+          "countryCode": "US",
+          "state": "New York",
+          "stateCode": "NY",
+          "city": "New York",
+          "workplaceType": "REMOTE"
+        }
+      ],
+      "language": "en-US"
+    },
+    {
+      "id": "822f4cdc-3cbf-42ec-b4a0-1290e89618c9",
+      "name": "AI Product Manager, Public Sector ",
+      "url": "https://ats.rippling.com/dynamo-ai/jobs/822f4cdc-3cbf-42ec-b4a0-1290e89618c9",
+      "department": {
+        "name": "Technology",
+        "displayName": "Technology"
+      },
+      "locations": [
+        {
+          "name": "Washington, DC",
+          "country": "United States",
+          "countryCode": "US",
+          "state": "District of Columbia",
+          "stateCode": "DC",
+          "city": "Washington",
+          "workplaceType": "REMOTE"
+        }
+      ],
+      "language": "en-US"
+    },
+    {
+      "id": "c0aae023-f8df-439d-9c1a-98db88910ae2",
+      "name": "Lead Support Engineer",
+      "url": "https://ats.rippling.com/dynamo-ai/jobs/c0aae023-f8df-439d-9c1a-98db88910ae2",
+      "department": {
+        "name": "Technology",
+        "displayName": "Technology"
+      },
+      "locations": [
+        {
+          "name": "India",
+          "country": "India",
+          "countryCode": "IN",
+          "state": null,
+          "stateCode": null,
+          "city": null,
+          "workplaceType": "REMOTE"
+        }
+      ],
+      "language": "en-US"
+    },
+    {
+      "id": "bc380c0a-3fe0-45b6-a969-38cd541229cf",
+      "name": "Lead/Staff Software Engineer - AI Platform",
+      "url": "https://ats.rippling.com/dynamo-ai/jobs/bc380c0a-3fe0-45b6-a969-38cd541229cf",
+      "department": {
+        "name": "Technology",
+        "displayName": "Technology"
+      },
+      "locations": [
+        {
+          "name": "San Francisco, CA",
+          "country": "United States",
+          "countryCode": "US",
+          "state": "California",
+          "stateCode": "CA",
+          "city": "San Francisco",
+          "workplaceType": "ON_SITE"
+        }
+      ],
+      "language": "en-US"
+    },
+    {
+      "id": "af07d9d8-79c3-4d12-979d-ac0d5fb6479f",
+      "name": "Product Analyst",
+      "url": "https://ats.rippling.com/dynamo-ai/jobs/af07d9d8-79c3-4d12-979d-ac0d5fb6479f",
+      "department": {
+        "name": "Technology",
+        "displayName": "Technology"
+      },
+      "locations": [
+        {
+          "name": "London, United Kingdom",
+          "country": "United Kingdom",
+          "countryCode": "GB",
+          "state": "England",
+          "stateCode": "ENG",
+          "city": "London",
+          "workplaceType": "REMOTE"
+        }
+      ],
+      "language": "en-US"
+    },
+    {
+      "id": "af07d9d8-79c3-4d12-979d-ac0d5fb6479f",
+      "name": "Product Analyst",
+      "url": "https://ats.rippling.com/dynamo-ai/jobs/af07d9d8-79c3-4d12-979d-ac0d5fb6479f",
+      "department": {
+        "name": "Technology",
+        "displayName": "Technology"
+      },
+      "locations": [
+        {
+          "name": "San Francisco, CA",
+          "country": "United States",
+          "countryCode": "US",
+          "state": "California",
+          "stateCode": "CA",
+          "city": "San Francisco",
+          "workplaceType": "REMOTE"
+        }
+      ],
+      "language": "en-US"
+    },
+    {
+      "id": "c1a08905-1488-40a4-b451-9d99c7b84cde",
+      "name": "Product Manager, AI Governance & Compliance",
+      "url": "https://ats.rippling.com/dynamo-ai/jobs/c1a08905-1488-40a4-b451-9d99c7b84cde",
+      "department": {
+        "name": "Technology",
+        "displayName": "Technology"
+      },
+      "locations": [
+        {
+          "name": "London, United Kingdom",
+          "country": "United Kingdom",
+          "countryCode": "GB",
+          "state": "England",
+          "stateCode": "ENG",
+          "city": "London",
+          "workplaceType": "REMOTE"
+        }
+      ],
+      "language": "en-US"
+    },
+    {
+      "id": "c1a08905-1488-40a4-b451-9d99c7b84cde",
+      "name": "Product Manager, AI Governance & Compliance",
+      "url": "https://ats.rippling.com/dynamo-ai/jobs/c1a08905-1488-40a4-b451-9d99c7b84cde",
+      "department": {
+        "name": "Technology",
+        "displayName": "Technology"
+      },
+      "locations": [
+        {
+          "name": "San Francisco, CA",
+          "country": "United States",
+          "countryCode": "US",
+          "state": "California",
+          "stateCode": "CA",
+          "city": "San Francisco",
+          "workplaceType": "REMOTE"
+        }
+      ],
+      "language": "en-US"
+    },
+    {
+      "id": "c1a08905-1488-40a4-b451-9d99c7b84cde",
+      "name": "Product Manager, AI Governance & Compliance",
+      "url": "https://ats.rippling.com/dynamo-ai/jobs/c1a08905-1488-40a4-b451-9d99c7b84cde",
+      "department": {
+        "name": "Technology",
+        "displayName": "Technology"
+      },
+      "locations": [
+        {
+          "name": "New York, NY",
+          "country": "United States",
+          "countryCode": "US",
+          "state": "New York",
+          "stateCode": "NY",
+          "city": "New York",
+          "workplaceType": "REMOTE"
+        }
+      ],
+      "language": "en-US"
+    },
+    {
+      "id": "4c70df8d-3493-4f66-846a-ba4447d4872f",
+      "name": "Product Manager, AgentWarden",
+      "url": "https://ats.rippling.com/dynamo-ai/jobs/4c70df8d-3493-4f66-846a-ba4447d4872f",
+      "department": {
+        "name": "Technology",
+        "displayName": "Technology"
+      },
+      "locations": [
+        {
+          "name": "London, United Kingdom",
+          "country": "United Kingdom",
+          "countryCode": "GB",
+          "state": "England",
+          "stateCode": "ENG",
+          "city": "London",
+          "workplaceType": "REMOTE"
+        }
+      ],
+      "language": "en-US"
+    }
+  ],
+  "page": 0,
+  "pageSize": 50,
+  "totalItems": 20,
+  "totalPages": 1
+}

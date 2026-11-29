@@ -39,7 +39,12 @@ const ATS_SLUG_FIELDS: Partial<Record<AdapterType, string[]>> = {
   workable: ["account"],
   smartrecruiters: ["companyId"],
   recruitee: ["company"],
+  workday: ["tenant", "site"],
+  rippling: ["slug"],
 };
+
+/** Workday configs carry the board origin; it must be a Workday host, nothing else. */
+const WORKDAY_ORIGIN = /^https:\/\/[a-z0-9-]+\.wd\d+\.myworkdayjobs\.com\/?$/i;
 const SLUG = /^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$/;
 
 const PRIVATE_HOST = /^(localhost|.*\.localhost|.*\.local|.*\.internal|.*\.lan|.*\.home\.arpa)$/i;
@@ -111,6 +116,12 @@ export function checkConfigSafety(adapter: AdapterType, config: unknown, sourceU
   for (const field of ATS_SLUG_FIELDS[adapter] ?? []) {
     const v = (config as Record<string, unknown> | null)?.[field];
     if (typeof v === "string" && !SLUG.test(v)) issues.push({ path: field, message: `"${field}" must be a plain board slug (letters, digits, . _ -)` });
+  }
+  if (adapter === "workday") {
+    const origin = (config as Record<string, unknown> | null)?.origin;
+    if (typeof origin === "string" && !WORKDAY_ORIGIN.test(origin)) {
+      issues.push({ path: "origin", message: "\"origin\" must be https://{tenant}.wd{N}.myworkdayjobs.com" });
+    }
   }
   return issues;
 }

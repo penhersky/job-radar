@@ -16,6 +16,11 @@ export { detectFromUrl, detectFromHtml, detectSource, careerLinks, siteOf, type 
 export { AshbyConfig } from "./ats/ashby";
 export { LeverConfig } from "./ats/lever";
 export { GreenhouseConfig } from "./ats/greenhouse";
+export { WorkableConfig } from "./ats/workable";
+export { WorkdayConfig } from "./ats/workday";
+export { SmartRecruitersConfig } from "./ats/smartrecruiters";
+export { RecruiteeConfig } from "./ats/recruitee";
+export { RipplingConfig } from "./ats/rippling";
 export { checkConfigSafety, KNOWN_JOB_HOSTS, type ConfigIssue } from "./safety";
 export {
   proposeConfig,

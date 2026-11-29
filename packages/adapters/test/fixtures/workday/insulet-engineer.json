@@ -1,0 +1,317 @@
+{
+  "total": 87,
+  "jobPostings": [
+    {
+      "title": "Control Engineer",
+      "externalPath": "/job/Gelang-Patah-Johor/Control-Engineer_REQ-2026-16040",
+      "locationsText": "Gelang Patah, Johor",
+      "postedOn": "Posted 30+ Days Ago",
+      "bulletFields": [
+        "REQ-2026-16040"
+      ]
+    },
+    {
+      "title": "Systems Engineer",
+      "externalPath": "/job/Acton-Massachusetts/Systems-Engineer_REQ-2026-18906",
+      "locationsText": "Acton, Massachusetts",
+      "postedOn": "Posted 30+ Days Ago",
+      "remoteType": "Hybrid",
+      "bulletFields": [
+        "REQ-2026-18906"
+      ]
+    },
+    {
+      "title": "Senior Analytics Engineer",
+      "externalPath": "/job/Gelang-Patah-Johor/Senior-Analytics-Engineer_REQ-2026-17633",
+      "locationsText": "Gelang Patah, Johor",
+      "postedOn": "Posted 20 Days Ago",
+      "remoteType": "Field",
+      "bulletFields": [
+        "REQ-2026-17633"
+      ]
+    },
+    {
+      "title": "Staff NPI Engineer",
+      "externalPath": "/job/Gelang-Patah-Johor/Staff-NPI-Engineer_REQ-2026-18929",
+      "locationsText": "Gelang Patah, Johor",
+      "postedOn": "Posted 26 Days Ago",
+      "remoteType": "Field",
+      "bulletFields": [
+        "REQ-2026-18929"
+      ]
+    },
+    {
+      "title": "Manager, Software Engineering",
+      "externalPath": "/job/San-Diego-California/Manager--Software-Engineering_REQ-2026-18682",
+      "locationsText": "2 Locations",
+      "postedOn": "Posted 30+ Days Ago",
+      "remoteType": "Hybrid",
+      "bulletFields": [
+        "REQ-2026-18682"
+      ]
+    },
+    {
+      "title": "Staff iOS Engineer",
+      "externalPath": "/job/San-Diego-California/Staff-iOS-Engineer_REQ-2026-18986",
+      "locationsText": "San Diego, California",
+      "postedOn": "Posted 11 Days Ago",
+      "remoteType": "Hybrid",
+      "bulletFields": [
+        "REQ-2026-18986"
+      ]
+    },
+    {
+      "title": "Senior Supplier Engineer",
+      "externalPath": "/job/CN---China/Senior-Supplier-Engineer_REQ-2026-18517",
+      "locationsText": "CN - China",
+      "postedOn": "Posted 12 Days Ago",
+      "remoteType": "Field",
+      "bulletFields": [
+        "REQ-2026-18517"
+      ]
+    },
+    {
+      "title": "Quality Assurance Engineer",
+      "externalPath": "/job/Waalwijk-Netherlands/Quality-Assurance-Engineer_REQ-2026-19257",
+      "locationsText": "Waalwijk, Netherlands",
+      "postedOn": "Posted 2 Days Ago",
+      "remoteType": "Onsite",
+      "bulletFields": [
+        "REQ-2026-19257"
+      ]
+    },
+    {
+      "title": "Senior Mechanical Design Engineer",
+      "externalPath": "/job/Gelang-Patah-Johor/Sr-Automation-Engineer_REQ-2026-18288",
+      "locationsText": "Gelang Patah, Johor",
+      "postedOn": "Posted 26 Days Ago",
+      "remoteType": "Onsite",
+      "bulletFields": [
+        "REQ-2026-18288"
+      ]
+    },
+    {
+      "title": "Supplier Engineer (Onsite - Acton)",
+      "externalPath": "/job/US---Massachusetts/Supplier-Engineer--Onsite---Acton-_REQ-2026-18592",
+      "locationsText": "US - Massachusetts",
+      "postedOn": "Posted 30+ Days Ago",
+      "remoteType": "Onsite",
+      "bulletFields": [
+        "REQ-2026-18592"
+      ]
+    },
+    {
+      "title": "Staff Controls Engineer NPI",
+      "externalPath": "/job/Acton-Massachusetts/Staff-Controls-Engineer-NPI_REQ-2026-18596",
+      "locationsText": "Acton, Massachusetts",
+      "postedOn": "Posted 30+ Days Ago",
+      "remoteType": "Hybrid",
+      "bulletFields": [
+        "REQ-2026-18596"
+      ]
+    },
+    {
+      "title": "Sr. Director, Engineering Operations",
+      "externalPath": "/job/Acton-Massachusetts/Sr-Director--Engineering-Operations_REQ-2026-19215",
+      "locationsText": "Acton, Massachusetts",
+      "postedOn": "Posted 5 Days Ago",
+      "remoteType": "Hybrid",
+      "bulletFields": [
+        "REQ-2026-19215"
+      ]
+    },
+    {
+      "title": "Senior Manager, Software Engineering",
+      "externalPath": "/job/San-Diego-California/Senior-Manager--Software-Engineering_REQ-2026-18910-1",
+      "locationsText": "2 Locations",
+      "postedOn": "Posted 6 Days Ago",
+      "remoteType": "Hybrid",
+      "bulletFields": [
+        "REQ-2026-18910"
+      ]
+    },
+    {
+      "title": "Sr Software Engineer Python  (Hybrid)",
+      "externalPath": "/job/Guadalajara-Jalisco/Sr-Software-Engineer-Phyton---Hybrid-_REQ-2026-16922",
+      "locationsText": "Guadalajara, Jalisco",
+      "postedOn": "Posted 6 Days Ago",
+      "remoteType": "Hybrid",
+      "bulletFields": [
+        "REQ-2026-16922"
+      ]
+    },
+    {
+      "title": "Sr. Staff Controls OT Engineer - Manufacturing Systems & Industrial Automation (Onsite - Acton)",
+      "externalPath": "/job/Acton-Massachusetts/Staff-Controls-Engineer_REQ-2026-17741-1",
+      "locationsText": "Acton, Massachusetts",
+      "postedOn": "Posted 18 Days Ago",
+      "remoteType": "Onsite",
+      "bulletFields": [
+        "REQ-2026-17741"
+      ]
+    }
+  ],
+  "facets": [
+    {
+      "facetParameter": "workerSubType",
+      "descriptor": "Job Type",
+      "values": [
+        {
+          "descriptor": "Regular",
+          "id": "9de8e9c0821b013722c1eb17bc0da811",
+          "count": 70
+        },
+        {
+          "descriptor": "CO-OP (Fixed Term) (Trainee)",
+          "id": "9de8e9c0821b01f94f5aeb17bc0da511",
+          "count": 15
+        },
+        {
+          "descriptor": "Regular - Fixed Term (Fixed Term)",
+          "id": "8ef2eab386120110791d2362ee012ff4",
+          "count": 1
+        },
+        {
+          "descriptor": "Intern (Fixed Term) (Trainee)",
+          "id": "9de8e9c0821b0152e18deb17bc0da611",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "facetParameter": "timeType",
+      "descriptor": "Time Type",
+      "values": [
+        {
+          "descriptor": "Full time",
+          "id": "5b9b36b810250134a4c9b25aac0c5200",
+          "count": 87
+        }
+      ]
+    },
+    {
+      "facetParameter": "remoteType",
+      "descriptor": "Work Arrangement",
+      "values": [
+        {
+          "descriptor": "Onsite",
+          "id": "4e2b6b81cb3010011a4999190f2d0001",
+          "count": 41
+        },
+        {
+          "descriptor": "Hybrid",
+          "id": "4e2b6b81cb3010011a4999190f2d0000",
+          "count": 35
+        },
+        {
+          "descriptor": "Field",
+          "id": "4e2b6b81cb3010011a49987db3e70000",
+          "count": 10
+        }
+      ]
+    },
+    {
+      "facetParameter": "locationMainGroup",
+      "values": [
+        {
+          "facetParameter": "locationCountry",
+          "descriptor": "Country",
+          "values": [
+            {
+              "descriptor": "China",
+              "id": "6cb77610a8a543aea2d6bc10457e35d4",
+              "count": 1
+            },
+            {
+              "descriptor": "Malaysia",
+              "id": "972dc4ba8d454bc0b893ff84b1529077",
+              "count": 16
+            },
+            {
+              "descriptor": "Mexico",
+              "id": "e2adff9272454660ac4fdb56fc70bb51",
+              "count": 2
+            },
+            {
+              "descriptor": "Netherlands",
+              "id": "9696868b09c64d52a62ee13b052383cc",
+              "count": 1
+            },
+            {
+              "descriptor": "United Kingdom",
+              "id": "29247e57dbaf46fb855b224e03170bc7",
+              "count": 1
+            },
+            {
+              "descriptor": "United States of America",
+              "id": "bc33aa3152ec42d4995f4791a106ed09",
+              "count": 66
+            }
+          ]
+        },
+        {
+          "facetParameter": "locations",
+          "descriptor": "Locations",
+          "values": [
+            {
+              "descriptor": "Acton, Massachusetts",
+              "id": "f710b9a495da013a568fb95d0f13d719",
+              "count": 47
+            },
+            {
+              "descriptor": "Aviacon, Tijuana",
+              "id": "f710b9a495da01c0ecb9025d0f13b617",
+              "count": 1
+            },
+            {
+              "descriptor": "CN - China",
+              "id": "eacbd80def1d019b55a53a4923113b48",
+              "count": 1
+            },
+            {
+              "descriptor": "Gelang Patah, Johor",
+              "id": "decb739f810a10011252f46d6b8b0000",
+              "count": 16
+            },
+            {
+              "descriptor": "Guadalajara, Jalisco",
+              "id": "c70c891c09c6013c93a971086701afce",
+              "count": 1
+            },
+            {
+              "descriptor": "London, United Kingdom",
+              "id": "f710b9a495da01c22132c75d0f13041a",
+              "count": 1
+            },
+            {
+              "descriptor": "San Diego, California",
+              "id": "f710b9a495da0178d95c005e0f13a91a",
+              "count": 12
+            },
+            {
+              "descriptor": "US - California",
+              "id": "eacbd80def1d01a9ecfe534923119048",
+              "count": 2
+            },
+            {
+              "descriptor": "US - Massachusetts",
+              "id": "eacbd80def1d012e6baf0d492311b647",
+              "count": 13
+            },
+            {
+              "descriptor": "US - Massachusetts (Acton - Office)",
+              "id": "eacbd80def1d01cc9ce5064923119b47",
+              "count": 2
+            },
+            {
+              "descriptor": "Waalwijk, Netherlands",
+              "id": "2b5d09b54e77017c195c92f1bd005b41",
+              "count": 1
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "userAuthenticated": false
+}

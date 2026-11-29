@@ -2,6 +2,11 @@ import type { AdapterType, RawJob } from "@job-radar/core";
 import { ashby } from "./ats/ashby";
 import { greenhouse } from "./ats/greenhouse";
 import { lever } from "./ats/lever";
+import { recruitee } from "./ats/recruitee";
+import { rippling } from "./ats/rippling";
+import { smartrecruiters } from "./ats/smartrecruiters";
+import { workable } from "./ats/workable";
+import { workday } from "./ats/workday";
 import { SourceError } from "./errors";
 import type { Adapter, FetchContext } from "./types";
 
@@ -10,6 +15,11 @@ const ADAPTERS: Partial<Record<AdapterType, Adapter<never>>> = {
   ashby: ashby as Adapter<never>,
   lever: lever as Adapter<never>,
   greenhouse: greenhouse as Adapter<never>,
+  workable: workable as Adapter<never>,
+  workday: workday as Adapter<never>,
+  smartrecruiters: smartrecruiters as Adapter<never>,
+  recruitee: recruitee as Adapter<never>,
+  rippling: rippling as Adapter<never>,
 };
 
 export type AdapterRegistry = Partial<Record<AdapterType, Adapter<never>>>;

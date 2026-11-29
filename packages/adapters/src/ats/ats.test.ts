@@ -7,6 +7,13 @@ import { silentLogger, type FetchContext } from "../types";
 import { mapAshby } from "./ashby";
 import { mapGreenhouse } from "./greenhouse";
 import { lever, LEVER_PAGE, mapLever } from "./lever";
+import { mapRecruitee } from "./recruitee";
+import { mapRippling } from "./rippling";
+import { mapSmartRecruiters } from "./smartrecruiters";
+import { mapWorkable } from "./workable";
+import { mapWorkday, type WorkdayConfig } from "./workday";
+
+const insulet: WorkdayConfig = { origin: "https://insulet.wd5.myworkdayjobs.com", tenant: "insulet", site: "insuletcareers" };
 
 const fixture = (path: string): unknown =>
   JSON.parse(readFileSync(fileURLToPath(new URL(`../../test/fixtures/${path}`, import.meta.url)), "utf8"));
@@ -36,6 +43,12 @@ describe.each([
   ["lever", "lever/spotify.json", mapLever],
   ["greenhouse", "greenhouse/gitlab.json", mapGreenhouse],
   ["greenhouse", "greenhouse/vercel.json", mapGreenhouse],
+  ["workable", "workable/zyte.json", mapWorkable],
+  ["workable", "workable/stackbuilders.json", mapWorkable],
+  ["workday", "workday/insulet-engineer.json", (b: unknown) => mapWorkday(b, insulet).jobs],
+  ["smartrecruiters", "smartrecruiters/Ubisoft2.json", (b: unknown) => mapSmartRecruiters(b, { companyId: "Ubisoft2" }).jobs],
+  ["recruitee", "recruitee/channable.json", mapRecruitee],
+  ["rippling", "rippling/dynamo-ai.json", (b: unknown) => mapRippling(b).jobs],
 ] as const)("%s fixture %s", (_adapter, path, map) => {
   const jobs = map(fixture(path));
 

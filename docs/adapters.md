@@ -23,7 +23,7 @@ Rules:
 - Parse responses with zod. Unknown extra fields are fine (`.passthrough()` or don't declare them).
 - Convert HTML descriptions to plain text (cheerio `.text()`, collapse whitespace) and truncate to 8,000 characters.
 - Each adapter has a fixture test: raw JSON → `RawJob[]` snapshot.
-- Record fixtures with `pnpm --filter @job-radar/adapters fixture <adapter> <slug> [eu]`. It calls the live endpoint once and keeps the first 15 jobs unchanged (`FIXTURE_KEEP` to change), so fixtures stay small but real. Recorded 2026-11-27: ashby `elevenlabs`, `supabase`; lever `palantir`, `spotify`; greenhouse `gitlab`, `vercel`.
+- Record fixtures with `pnpm --filter @job-radar/adapters fixture <adapter> <slug> [eu]`. It calls the live endpoint once and keeps the first 15 jobs unchanged (`FIXTURE_KEEP` to change), so fixtures stay small but real. Recorded 2026-11-27: ashby `elevenlabs`, `supabase`; lever `palantir`, `spotify`; greenhouse `gitlab`, `vercel`. Recorded 2026-11-29: workable `zyte`, `stackbuilders`; workday `insulet.wd5/insuletcareers engineer` (slug `<tenant>.wd<N>/<site>`, then the search text; saved as `insulet-engineer.json`); smartrecruiters `Ubisoft2`; recruitee `channable`; rippling `dynamo-ai`.
 
 ## Detection (`packages/adapters/src/detect.ts`)
 Deterministic and run before any AI. The input is the source URL. The output is `{ adapter, config } | null` plus a short explanation.
@@ -65,7 +65,7 @@ No match → status stays `unconfigured`. That source gets a config through **Ex
 ---
 
 ## ATS adapters
-Status: **OK** = well-known public endpoint. **VERIFY** = confirm against live data first, then update this doc.
+Status: **OK** = well-known public endpoint. **confirmed** = checked against live data on that date. **VERIFY** = confirm against live data first, then update this doc.
 
 ### ashby (OK)
 - `GET https://api.ashbyhq.com/posting-api/job-board/{board}?includeCompensation=true`
@@ -86,33 +86,38 @@ Status: **OK** = well-known public endpoint. **VERIFY** = confirm against live d
 - `content` is **HTML-entity-escaped HTML**: decode the entities first, then strip tags.
 - `posted_at`: there is no reliable created date; use `first_published` if present, otherwise leave it empty (don't use `updated_at`).
 
-### workable (VERIFY)
-Try these in order and keep the one that works; document the result here:
-- A: `GET https://apply.workable.com/api/v1/widget/accounts/{account}?details=true` → `{ jobs: [{ title, shortcode, url, city, country, telecommuting, published_on, ... }] }`
-- B: `POST https://apply.workable.com/api/v3/accounts/{account}/jobs` with body `{"query":"","location":[],"department":[],"worktype":[],"remote":[]}`; it pages with a `nextPage` token.
-- Seen: zyte.
+### workable (confirmed 2026-11-29: variant A)
+- `GET https://apply.workable.com/api/v1/widget/accounts/{account}?details=true` → `{ name, description, jobs: [{ title, shortcode, code, employment_type, telecommuting, department, url, shortlink, application_url, published_on, created_at, country, city, state, locations[{country, countryCode, city, region, hidden}], description(html), … }] }`. One request, no paging, descriptions included.
+- **One row per job location**: a job in Dublin, London and Warsaw comes back three times with the same `shortcode`. The adapter merges rows by `shortcode`; location = the unique `city, country` values (hidden locations skipped) joined with `; `.
+- URL = `url` (`https://apply.workable.com/j/{shortcode}`). `telecommuting` → `isRemote`. `published_on` (a date) → `posted_at`.
+- Variant B (`POST /api/v3/accounts/{account}/jobs`, `nextPage` token, 10 per page, no descriptions) also works; not used.
+- Seen: zyte, Stack Builders. `jobs.workable.com/company/{uid}/…` (the Workable job-board aggregator, e.g. Valsoft) is not an account URL and isn't detected.
 
-### workday (OK, unofficial)
-- `POST {origin}/wday/cxs/{tenant}/{site}/jobs` with body `{"appliedFacets":{},"limit":20,"offset":0,"searchText":"<term>"}`
-- Response: `{ total, jobPostings: [{ title, externalPath, locationsText, postedOn, bulletFields }] }`. `postedOn` is relative text ("Posted 3 Days Ago"), so leave `posted_at` empty.
-- Large employers (possibly CVS Health and Insulet, if detection confirms they're on Workday) have thousands of jobs. **Always search once per `searchTerms` entry**, page up to `maxJobs`, and dedupe by `externalPath`.
-- Job URL = `{origin}/{site}{externalPath}` (VERIFY whether a locale segment is needed).
-- Config: `{ origin, tenant, site }`.
+### workday (confirmed 2026-11-29, unofficial)
+- `POST {origin}/wday/cxs/{tenant}/{site}/jobs` with body `{"appliedFacets":{},"limit":20,"offset":0,"searchText":"<term>"}`; `limit` is 20 at most.
+- Response: `{ total, jobPostings: [{ title, externalPath, locationsText, postedOn, remoteType?, bulletFields }] }`. **`total` is only set on the first page** (later pages say `0`). `postedOn` is relative text ("Posted 30+ Days Ago"), so `posted_at` stays empty. `remoteType` (`Hybrid`, `Remote`, `Field`, …) → workplace hint. `locationsText` like "2 Locations" is dropped (it would mislead the location filter).
+- **Always search once per `searchTerms` entry** (or one empty search if there are none), page by 20 until a short page or `total`, up to `maxJobs`, and dedupe by `externalPath`. Seen: Insulet (157 matches for the default terms), Kyndryl.
+- Job URL = `{origin}/{site}{externalPath}`: no locale segment needed (with and without `/en-US` both serve the job page).
+- Config: `{ origin, tenant, site }`. Safety: `origin` must be `https://{tenant}.wd{N}.myworkdayjobs.com`; `tenant` and `site` are slugs.
 - Requires `Content-Type: application/json` and `Accept: application/json`.
 
-### smartrecruiters (OK, URL format VERIFY)
-- `GET https://api.smartrecruiters.com/v1/companies/{companyId}/postings?limit=100&offset={n}`
-- Response: `{ totalFound, content: [{ id, name, releasedDate, location: { city, country, remote }, department, typeOfEmployment }] }`
-- Public URL: `https://jobs.smartrecruiters.com/{companyId}/{id}`
+### smartrecruiters (confirmed 2026-11-29)
+- `GET https://api.smartrecruiters.com/v1/companies/{companyId}/postings?limit=100&offset={n}[&q=<term>]`
+- Response: `{ offset, limit, totalFound, content: [{ id, name, uuid, refNumber, company{identifier, name}, releasedDate, location{city, region, country, remote, hybrid, fullLocation}, department{label}, typeOfEmployment{label}, experienceLevel, customField[] }] }`. No descriptions in the list.
+- Public URL: `https://jobs.smartrecruiters.com/{companyId}/{id}` (confirmed).
+- An unknown `companyId` answers `200 { totalFound: 0, content: [] }`, not 404.
+- Paging by `offset` until a short page or `totalFound`. A board with `totalFound > maxJobs` (BoschGroup: 5k+) is searched with `q=` once per `searchTerms` entry instead, deduped by `id`, like Workday.
 
-### recruitee (OK)
-- `GET https://{company}.recruitee.com/api/offers/`
-- Response: `{ offers: [{ id, title, careers_url, location, city, country, remote, published_at, department, description }] }`
+### recruitee (confirmed 2026-11-29)
+- `GET https://{company}.recruitee.com/api/offers/` (unknown company → 404)
+- Response: `{ offers: [{ id, slug, title, careers_url, careers_apply_url, location, city, country, remote, hybrid, on_site, published_at ("2026-11-25 13:20:12 UTC"), department, employment_type_code ("fulltime_permanent"), description(html), requirements(html), salary{min, max, period, currency}, status, … }] }`. No paging.
+- Description = `description` + `requirements` as text. Salary like `EUR 100,000–120,000 per year`. `careers_url` may be on the company's own domain (`jobs.channable.com`).
 
-### rippling (VERIFY / discover)
-- Board URL: `https://ats.rippling.com/{slug}/jobs`. No documented public API is known here.
-- M4 task: open the board in Playwright, capture the XHR/fetch JSON calls, and look for embedded `__NEXT_DATA__`. Use whichever is stable, implement it, and document the endpoint here. Fallback: the `browser` adapter with selectors.
-- Seen: Dynamo AI, apoha.
+### rippling (confirmed 2026-11-29: JSON endpoint)
+- Board URL: `https://ats.rippling.com/{slug}/jobs`. The page is Next.js; its job list comes from `GET https://ats.rippling.com/api/v2/board/{slug}/jobs?page={n}&pageSize=50` (the same shape it embeds in `__NEXT_DATA__` under `dehydratedState.queries[…"job-posts"]`).
+- Response: `{ items: [{ id, name, url, department{name, displayName}, locations[{name, country, city, workplaceType (REMOTE | HYBRID | ON_SITE)}], language }], page, pageSize, totalItems, totalPages }`. **A job with several locations appears once per location** (same `id`): merged by `id`. No descriptions.
+- `https://api.rippling.com/platform/api/ats/v1/board/{slug}/jobs` also answers (a flat array, one `workLocation` per row); not used.
+- Seen: Dynamo AI.
 
 ### Seen in the sheet with no dedicated adapter (use the generic adapters)
 `*.factorial.com` (ShippyPro), `teambase.hr`, `recruiting.*` (Truckerpath, likely Paylocity or UKG), `careers.fikajobs.ai`, and custom sites (Railway, Resend, Tempo, Zefir, Raya). If one platform shows up 3+ times, promote it to a dedicated adapter.
