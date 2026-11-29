@@ -11,4 +11,5 @@ export const qk = {
   tasks: (q?: object) => ["tasks", q ?? {}] as const,
   task: (id: string) => ["tasks", "detail", id] as const,
   applications: (q?: object) => ["applications", q ?? {}] as const,
+  application: (id: string) => ["applications", "detail", id] as const,
 };

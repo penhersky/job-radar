@@ -2,6 +2,7 @@
 import type { z } from "zod";
 import type {
   ApiResponse,
+  ApplicationPatch,
   ApplicationsQuery,
   BulkTriageBody,
   CompaniesQuery,
@@ -9,6 +10,7 @@ import type {
   CreateCompanyBody,
   JobPatchBody,
   JobsQuery,
+  ManualApplication,
   RunsQuery,
   SourcePatchBody,
   SourcesQuery,
@@ -104,7 +106,11 @@ export const api = {
   },
   applications: {
     list: (q?: z.output<typeof ApplicationsQuery>) => get<ApiResponse<"GET /api/applications">>("/api/applications", q),
+    get: (applicationId: string) => get<ApiResponse<"GET /api/applications/:id">>(`/api/applications/${id(applicationId)}`),
     createFromJob: (jobId: string) => send<ApiResponse<"POST /api/applications">>("POST", "/api/applications", { jobId }),
+    create: (body: ManualApplication) => send<ApiResponse<"POST /api/applications">>("POST", "/api/applications", body),
+    update: (applicationId: string, body: ApplicationPatch) =>
+      send<ApiResponse<"PATCH /api/applications/:id">>("PATCH", `/api/applications/${id(applicationId)}`, body),
     undoFromJob: (applicationId: string) =>
       send<ApiResponse<"DELETE /api/applications/:id">>("DELETE", `/api/applications/${id(applicationId)}`),
   },

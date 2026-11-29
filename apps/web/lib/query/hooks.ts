@@ -3,6 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { api } from "@/lib/api/client";
+import type { ApiResponse, ApplicationPatch } from "@/lib/api/contracts";
 import { qk } from "./keys";
 
 type Q<F extends (...args: never[]) => unknown> = Parameters<F>[0];
@@ -17,6 +18,10 @@ export const useSources = (q: Q<typeof api.sources.list>) => useQuery({ queryKey
 export const useSource = (id: string) => useQuery({ queryKey: qk.source(id), queryFn: () => api.sources.get(id) });
 export const useRuns = (q: Q<typeof api.runs.list>) => useQuery({ queryKey: qk.runs(q), queryFn: () => api.runs.list(q) });
 export const useRun = (id: string) => useQuery({ queryKey: qk.run(id), queryFn: () => api.runs.get(id) });
+export const useApplications = (q: Q<typeof api.applications.list>) =>
+  useQuery({ queryKey: qk.applications(q), queryFn: () => api.applications.list(q) });
+export const useApplication = (id: string | null) =>
+  useQuery({ queryKey: qk.application(id ?? ""), queryFn: () => api.applications.get(id!), enabled: !!id });
 
 /** A worker task, polled every 3 s while it's queued or running. */
 export function useTask(id: string | null) {
@@ -85,5 +90,50 @@ export function useUpdateJob() {
     mutationFn: ({ id, ...body }: { id: string } & Parameters<typeof api.jobs.update>[1]) => api.jobs.update(id, body),
     onSuccess: () => void qc.invalidateQueries({ queryKey: ["jobs"] }),
     onError: errorToast("Couldn't update the job"),
+  });
+}
+
+/** Applications change company counts, job `applied` flags and the follow-up badge. */
+function invalidateApplications(qc: ReturnType<typeof useQueryClient>) {
+  void qc.invalidateQueries({ queryKey: ["applications"] });
+  void qc.invalidateQueries({ queryKey: ["companies"] });
+  void qc.invalidateQueries({ queryKey: ["jobs"] });
+}
+
+export function useCreateApplication() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: api.applications.create,
+    onSuccess: () => invalidateApplications(qc),
+    onError: errorToast("Couldn't add the application"),
+  });
+}
+
+type AppRow = ApiResponse<"GET /api/applications/:id">;
+type AppCache = { items: AppRow[] } | AppRow | undefined;
+
+/**
+ * Edit an application. Optimistic: every cached list and the detail entry are patched first
+ * (a board move shows at once) and rolled back if the server says no.
+ */
+export function useUpdateApplication() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, patch }: { id: string; patch: ApplicationPatch }) => api.applications.update(id, patch),
+    onMutate: async ({ id, patch }) => {
+      await qc.cancelQueries({ queryKey: ["applications"] });
+      const snapshot = qc.getQueriesData<AppCache>({ queryKey: ["applications"] });
+      const merge = (row: AppRow): AppRow => (row.id === id ? ({ ...row, ...patch } as AppRow) : row);
+      qc.setQueriesData<AppCache>({ queryKey: ["applications"] }, (data) => {
+        if (!data) return data;
+        return "items" in data ? { ...data, items: data.items.map(merge) } : merge(data);
+      });
+      return { snapshot };
+    },
+    onError: (e, _vars, ctx) => {
+      ctx?.snapshot.forEach(([key, data]) => qc.setQueryData(key, data));
+      errorToast("Couldn't save the application")(e);
+    },
+    onSettled: () => invalidateApplications(qc),
   });
 }

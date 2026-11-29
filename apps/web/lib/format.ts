@@ -16,6 +16,11 @@ export function formatDateTime(d: Date | string | number): string {
   }).format(toDate(d));
 }
 
+/** Today's date in Kyiv as `YYYY-MM-DD`. */
+export function kyivToday(now: Date): string {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: TIME_ZONE, year: "numeric", month: "2-digit", day: "2-digit" }).format(now);
+}
+
 /** "27 Nov 2026" in Kyiv. Accepts YYYY-MM-DD dates too. */
 export function formatDate(d: Date | string): string {
   const date = typeof d === "string" && /^\d{4}-\d{2}-\d{2}$/.test(d) ? new Date(`${d}T12:00:00Z`) : toDate(d);

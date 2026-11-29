@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { Archive, ArchiveRestore, ArrowLeft } from "lucide-react";
+import { Archive, ArchiveRestore, ArrowLeft, Plus } from "lucide-react";
+import { useApplicationDrawer } from "@/components/applications/application-drawer";
 import { toast } from "sonner";
 import { StatusBadge } from "@/components/badges";
 import { PageHeader } from "@/components/page-header";
@@ -28,6 +29,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import type { ApiResponse } from "@/lib/api/contracts";
 import { CompanyPatchBody } from "@/lib/api/contracts";
+import { APP_STATUS_LABEL } from "@/lib/app-status";
 import { formatDate, hostOf } from "@/lib/format";
 import { useCompany, useJobs, useUpdateCompany } from "@/lib/query/hooks";
 
@@ -129,6 +131,7 @@ function JobList({ companyId, state }: { companyId: string; state: "open" | "clo
 export function CompanyDetail({ id }: { id: string }) {
   const q = useCompany(id);
   const update = useUpdateCompany(id);
+  const { openApplication, newApplication } = useApplicationDrawer();
   if (q.isPending) return <ListSkeleton rows={4} className="h-24" />;
   if (q.isError) return <ErrorState error={q.error} onRetry={() => void q.refetch()} />;
   const { company, sources, applications, jobs } = q.data;
@@ -190,19 +193,31 @@ export function CompanyDetail({ id }: { id: string }) {
             </CardContent>
           </Card>
           <Card>
-            <CardHeader><CardTitle className="text-base">Applications</CardTitle></CardHeader>
+            <CardHeader className="flex flex-row items-center justify-between gap-2">
+              <CardTitle className="text-base">Applications</CardTitle>
+              <Button size="sm" variant="outline" onClick={() => newApplication({ companyId: company.id, companyName: company.name })}>
+                <Plus aria-hidden /> Add
+              </Button>
+            </CardHeader>
             <CardContent>
               {applications.length === 0 ? (
                 <p className="text-sm text-muted-foreground">None yet.</p>
               ) : (
-                <ul className="space-y-1.5 text-sm">
+                <ul className="space-y-1 text-sm">
                   {applications.map((a) => (
-                    <li key={a.id} className="flex flex-wrap items-baseline justify-between gap-2">
-                      <span>{a.jobLink ? <a href={a.jobLink} target="_blank" rel="noreferrer" className="underline-offset-4 hover:underline">{a.position}</a> : a.position}</span>
-                      <span className="flex items-center gap-2 text-xs text-muted-foreground">
-                        <Badge variant="outline">{a.status}</Badge>
-                        {formatDate(a.appliedOn)}
-                      </span>
+                    <li key={a.id}>
+                      <button
+                        type="button"
+                        onClick={() => openApplication(a.id)}
+                        className="flex w-full flex-wrap items-baseline justify-between gap-2 rounded-md px-1 py-0.5 text-left hover:bg-muted"
+                      >
+                        <span>{a.position}</span>
+                        <span className="flex items-center gap-2 text-xs text-muted-foreground">
+                          {a.needFollowUp && <Badge variant="secondary">follow up</Badge>}
+                          <Badge variant="outline">{APP_STATUS_LABEL[a.status]}</Badge>
+                          {formatDate(a.appliedOn)}
+                        </span>
+                      </button>
                     </li>
                   ))}
                 </ul>

@@ -2,8 +2,10 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { ExternalLink } from "lucide-react";
+import { useQueryClient } from "@tanstack/react-query";
+import { ExternalLink, FileText, Send } from "lucide-react";
 import { toast } from "sonner";
+import { useApplicationDrawer } from "@/components/applications/application-drawer";
 import { ScoreBadge, StatusBadge, WorkplaceBadge } from "@/components/badges";
 import { ErrorState, ListSkeleton } from "@/components/query-states";
 import { Badge } from "@/components/ui/badge";
@@ -11,6 +13,7 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Textarea } from "@/components/ui/textarea";
+import { api } from "@/lib/api/client";
 import { formatDateTime } from "@/lib/format";
 import { useJob, useUpdateJob } from "@/lib/query/hooks";
 
@@ -65,6 +68,7 @@ export function JobSheet({ jobId, onClose }: { jobId: string | null; onClose: ()
                 <Button asChild size="sm" variant="outline">
                   <Link href={`/sources/${j.sourceId}`}>Source</Link>
                 </Button>
+                <ApplicationButton jobId={j.id} applicationId={j.applicationId} />
               </div>
               <dl className="space-y-1.5">
                 {j.department && <Row label="Department">{j.department}</Row>}
@@ -90,6 +94,38 @@ export function JobSheet({ jobId, onClose }: { jobId: string | null; onClose: ()
         </div>
       </SheetContent>
     </Sheet>
+  );
+}
+
+/** "Open application" when the job has one, otherwise "Apply" (a draft, then the drawer). */
+function ApplicationButton({ jobId, applicationId }: { jobId: string; applicationId: string | null }) {
+  const qc = useQueryClient();
+  const { openApplication } = useApplicationDrawer();
+  const [pending, setPending] = useState(false);
+  if (applicationId) {
+    return (
+      <Button size="sm" variant="outline" onClick={() => openApplication(applicationId)}>
+        <FileText aria-hidden /> Open application
+      </Button>
+    );
+  }
+  async function apply() {
+    setPending(true);
+    try {
+      const { id } = await api.applications.createFromJob(jobId);
+      void qc.invalidateQueries({ queryKey: ["jobs"] });
+      void qc.invalidateQueries({ queryKey: ["applications"] });
+      openApplication(id);
+    } catch (e) {
+      toast.error(`Couldn't apply: ${(e as Error).message}`);
+    } finally {
+      setPending(false);
+    }
+  }
+  return (
+    <Button size="sm" variant="outline" disabled={pending} onClick={() => void apply()}>
+      <Send aria-hidden /> Apply
+    </Button>
   );
 }
 

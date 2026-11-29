@@ -148,7 +148,4 @@ export function uuidParam(params: Record<string, string>, what: string): string 
   return id.data;
 }
 
-/** Today's date (YYYY-MM-DD) in Europe/Kyiv, for applied_on. */
-export function kyivToday(now: Date): string {
-  return new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Kyiv", year: "numeric", month: "2-digit", day: "2-digit" }).format(now);
-}
+export { kyivToday } from "@/lib/format";

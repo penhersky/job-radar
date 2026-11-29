@@ -12,6 +12,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@dnd-kit/core": "^6.3.1",
     "@job-radar/adapters": "workspace:*",
     "@job-radar/config": "workspace:*",
     "@job-radar/core": "workspace:*",
@@ -22,6 +23,7 @@
     "@tanstack/react-query": "^5.108.4",
     "@tanstack/react-table": "^9.3.1",
     "class-variance-authority": "^0.7.1",
+    "cmdk": "^1.1.1",
     "cn": "^0.5.2",
     "lucide-react": "^1.82.0",
     "next": "^16.4.6",
